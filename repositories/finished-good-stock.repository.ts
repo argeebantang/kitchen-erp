@@ -70,7 +70,7 @@ export function planFefoTakes(lots: LotOnHand[], required: Prisma.Decimal, now: 
   const takes: { lot: LotOnHand['lot']; quantity: Prisma.Decimal }[] = []
   for (const level of lots) {
     if (remaining.lessThanOrEqualTo(0)) break
-    if (level.lot.expiresAt !== null && level.lot.expiresAt <= now) continue
+    if (level.lot.expiresAt !== null && level.lot.expiresAt < now) continue
     const quantity = Prisma.Decimal.min(level.quantity, remaining)
     takes.push({ lot: level.lot, quantity })
     remaining = remaining.sub(quantity)
