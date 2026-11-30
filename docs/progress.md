@@ -822,5 +822,7 @@ demo data, AWS deploy + CI/CD, then README / video / LinkedIn (they need the liv
         database during `next build`: `prisma:error` lines in the build went 10 → 0
 - [ ] AWS deploy (EC2, RDS, S3)
 - [~] CI/CD to main — CI runs typecheck, lint, build and (since 2026-11-28) unit + integration tests on every PR; deploy on merge comes with the deploy task
-- [ ] README + architecture diagram
+- [~] README + architecture diagram — **2026-11-30**, done before deploy (owner): pitch and highlights, a Mermaid
+      architecture diagram, modules and roles, setup with seeded logins, tests, Docker, project structure. Screenshots
+      skipped (owner, 2026-11-30). Still to come after deploy: the live demo link and the Deployment section
 - [ ] Demo video + LinkedIn post
