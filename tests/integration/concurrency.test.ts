@@ -20,7 +20,7 @@ import { lechonLot, lotQuantity, reportedRun } from '../helpers/production'
  * Every case: exactly one succeeds, the other gets 409, and stock moves once.
  */
 
-type Result = { success: boolean; status?: number }
+type Result = { success: boolean; status?: number; error?: string }
 
 let world: World
 let kitchen: string
@@ -69,11 +69,16 @@ describe('two approvers on the same document at once', () => {
     const po = await orderReadyToReceive(world, [{ materialId: world.materials.pork.id, quantity: '100' }])
     const rr = await submittedReceipt(world, po.id, { [world.materials.pork.id]: { received: '100' } })
 
-    await race(
+    const results = await race(
       () => ReceivingReportService.applyDecision(rr.id, accounting(), 'APPROVED', null),
       () => ReceivingReportService.applyDecision(rr.id, accounting2(), 'APPROVED', null),
     )
     expect(await stockOf(world.materials.pork.id, kitchen)).toBe('100')
+    // The loser is told a colleague decided it — not to "reject it and record a
+    // fresh count" for a report that is already approved (fixed 2026-11-30).
+    const loser = results.find(r => !r.success)!
+    expect(loser.error).toMatch(/decided by someone else just now|no longer awaiting a decision/)
+    expect(loser.error).not.toMatch(/Reject it/)
     expect(await prisma.stockMovement.count({ where: { referenceId: rr.id } })).toBe(1)
   })
 

@@ -40,7 +40,11 @@ jobs:
       # pulled into the Edge runtime via middleware, and a broken eslint config.
       # Every page that touches the database is server-rendered on demand, so no
       # query runs during a build — these variables exist only because
-      # lib/config.ts throws at import time on a missing one.
+      # lib/config.ts throws at import time on a missing one. A page that reads
+      # no request data (searchParams, the session) must say
+      # `export const dynamic = 'force-dynamic'`, or Next tries to prerender it
+      # and its queries hit this placeholder database (four pages did, until
+      # 2026-11-30).
       - name: Build
         run: npm run build
         env:

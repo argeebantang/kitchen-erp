@@ -41,10 +41,9 @@ COPY . .
 # imports it. These placeholders only satisfy that check: every page that
 # touches the database is rendered on demand, so no query runs during the
 # build (the same reason .github/workflows/ci.yml can build without one).
-# (Admin → Email starts its queries before the layout's session check, so the
-# build logs a few "Can't reach database server" prisma:error lines while Next
-# tries to prerender it. Harmless: the route is still rendered on demand — the
-# build's route table lists every database page as ƒ.)
+# (Pages that read no request data are marked `dynamic = 'force-dynamic'`, so
+# Next never tries to prerender them against this placeholder database; until
+# 2026-11-30 four of them logged "Can't reach database server" in every build.)
 # NEXT_PUBLIC_APP_URL is read on the server (config.appUrl) and handed to the
 # QR scanner as a prop, never inlined into browser code, so the real URL can
 # come at run time too.

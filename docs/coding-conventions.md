@@ -77,6 +77,7 @@
 * Light theme only. Pages fill the content area — no `max-w-*` page wrappers.
 * Reuse `components/ui/form.tsx` (`Field`, `inputClass`, button classes), `StatusBadge`, `DecisionHistory`, `ApprovalActions` before writing new ones.
 * Money on screen uses `formatPeso` (`₱`); in PDFs it prints as `PHP 1,420.00`.
+* A page that queries the database but reads no request data before it (no `searchParams`, `params` or session call of its own, or one only inside a `Promise.all` with the query) says `export const dynamic = 'force-dynamic'`. Otherwise `next build` tries to prerender it and its queries hit the build's placeholder database (`docs/2026-11-30-race-message-and-build-noise.md`).
 * A new folder with sub-pages under `app/(protected)/` gets a `loading.tsx` re-exporting `PageSkeleton` — without it, navigating inside that folder shows nothing until the page arrives (docs/architecture.md, "Page states").
 * "Nothing here" — an empty list, a record not available — uses `EmptyState` (`components/ui/states.tsx`). A not-found message never says whether the record exists.
 * Browser requests use `requestJson` (`lib/http.ts`) — it never throws, so a form always leaves its busy state; show `result.error` as is, and pass `fields` labels for validation errors. Disable the button while the request runs.

@@ -815,6 +815,11 @@ demo data, AWS deploy + CI/CD, then README / video / LinkedIn (they need the liv
         all 40 migrations applied, 253/253 pass. For it to block merges, require the `test` check on `main` in GitHub
         (Settings → Branches)
       - Later: Playwright smoke tests against the deployed app
+- [x] Two small fixes — **2026-11-30** (`docs/2026-11-30-race-message-and-build-noise.md`), found during the testing work:
+      - two approvers on one receiving report at once: the second is now told a colleague decided it, not "reject it
+        and record a fresh count"
+      - four pages (Admin → Email, Admin → AI Settings, New conversion, New production order) no longer query the
+        database during `next build`: `prisma:error` lines in the build went 10 → 0
 - [ ] AWS deploy (EC2, RDS, S3)
 - [~] CI/CD to main — CI runs typecheck, lint, build and (since 2026-11-28) unit + integration tests on every PR; deploy on merge comes with the deploy task
 - [ ] README + architecture diagram

@@ -4,6 +4,12 @@ import { ConversionOrderService } from '@/services/conversion-order.service'
 import { ConversionOrderForm } from '@/components/production/ConversionOrderForm'
 import { EmptyState } from '@/components/ui/states'
 
+// Always rendered per request: the page reads no searchParams or session itself,
+// so at build time Next tried to prerender it and queried the build's
+// placeholder database ("Can't reach database server" in every build log).
+// The route was dynamic all along; this says so up front (2026-11-30).
+export const dynamic = 'force-dynamic'
+
 export default async function NewConversionOrderPage() {
   const { recipes, branches } = await ConversionOrderService.getForm()
 
