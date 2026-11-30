@@ -14,6 +14,12 @@ type PageProps = {
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
+// Always rendered per request. It reads searchParams, but in a Promise.all with
+// ProductionOrderService.getForm(), so at build time the query started before
+// Next saw the page was dynamic, and hit the build's placeholder database
+// ("Can't reach database server" in every build log). Said up front (2026-11-30).
+export const dynamic = 'force-dynamic'
+
 export default async function NewProductionOrderPage({ searchParams }: PageProps) {
   const [{ goods, branches }, { date, good, branch, batches }] = await Promise.all([ProductionOrderService.getForm(), searchParams])
   const today = todayIsoDate()

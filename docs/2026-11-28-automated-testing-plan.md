@@ -260,7 +260,7 @@ Checked by planting bugs, one at a time:
 - removing the status from the purchase request decision's `WHERE` → two purchase orders; 2 tests fail
 - removing it from the transfer receipt's `WHERE` → the outlet stocked twice; 1 test fails
 
-**Noticed, not changed:** in the receiving-report race, the loser waits on the purchase order lock. Once in, it sees
+**Noticed, then fixed 2026-11-30** (`docs/2026-11-30-race-message-and-build-noise.md`): in the receiving-report race, the loser waits on the purchase order lock. Once in, it sees
 the order already `FULLY_RECEIVED` and answers "The order can no longer take a delivery — nothing was changed.
 Reject it and record a fresh count." Nothing is wrong in the data, but the advice is: a colleague has just approved
 that report, so there is nothing to reject. In `ReceivingReportRepository.decide`, checking the report's status

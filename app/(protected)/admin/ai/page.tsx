@@ -8,6 +8,12 @@ import { TestConnection } from '@/components/ai/TestConnection'
 /** The bar turns amber from here, so the budget running out is not a surprise. */
 const BUDGET_WARNING_PERCENT = 80
 
+// Always rendered per request: the page reads no searchParams or session itself,
+// so at build time Next tried to prerender it and queried the build's
+// placeholder database ("Can't reach database server" in every build log).
+// The route was dynamic all along; this says so up front (2026-11-30).
+export const dynamic = 'force-dynamic'
+
 /**
  * AI Settings (Week 9 Task 1, D10): whether Claude is set up, what each AI
  * feature asks of it, and what it has cost this month against the budget.

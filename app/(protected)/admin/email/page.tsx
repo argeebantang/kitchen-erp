@@ -17,6 +17,16 @@ const KIND_LABELS: Record<string, string> = {
 }
 
 /**
+ * Always rendered per request. The page reads no searchParams and calls no
+ * session helper itself (the layout does), so at build time Next tried to
+ * prerender it and ran EmailService.overview() against the build's placeholder
+ * database: harmless, but it logged "Can't reach database server" prisma:error
+ * lines in every build (found 2026-11-28 rebuilding the Dockerfile). The
+ * route was dynamic all along; this says so up front.
+ */
+export const dynamic = 'force-dynamic'
+
+/**
  * Admin → Email (Week 11 Task 2): whether Resend is set up, who gets emails
  * and at which address, and every email sent, skipped or failed. ADMIN only —
  * the /admin guard in middleware.

@@ -294,14 +294,23 @@ export const ReceivingReportRepository = {
         // Locked before the report's own row, so every approval takes the two
         // locks in the same order and two of them cannot deadlock.
         const order = approving ? await PurchaseOrderRepository.lockForReceiving(tx, report.purchaseOrderId) : null
-        if (approving && (order === null || !RECEIVABLE_PO_STATUSES.includes(order.status))) {
-          throw new ReceivingConflict('not-receivable', 'The order can no longer take a delivery')
-        }
 
+        // Whether this report is still pending is asked BEFORE whether the
+        // order can still receive. Two approvers of the same report: the
+        // second waits on the order lock above, and by the time it gets in,
+        // the first may have made the order FULLY_RECEIVED. Asked the other
+        // way round it was told "Reject it and record a fresh count" about a
+        // report a colleague had just approved (found by the concurrency
+        // tests, 2026-11-28). The throw below still rolls this status change
+        // back, being inside the same transaction.
         const moved = await moveStatus(tx, input.id, RRStatus.PENDING_APPROVAL, {
           status: approving ? RRStatus.APPROVED : RRStatus.REJECTED,
         })
         if (moved === null) return { ok: false as const, reason: 'not-pending' as const }
+
+        if (approving && (order === null || !RECEIVABLE_PO_STATUSES.includes(order.status))) {
+          throw new ReceivingConflict('not-receivable', 'The order can no longer take a delivery')
+        }
 
         await tx.approval.create({
           data: {
