@@ -7,7 +7,6 @@ import {
   CalendarDays,
   BarChart3,
   GitBranch,
-  Users,
   Settings,
   Map,
   ClipboardCheck,
@@ -50,7 +49,8 @@ export const navigation: NavGroup[] = [
       { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: [] },
       // Week 11 Task 1: one queue for every document type, so it sits above the departments.
       { label: 'Approvals', href: '/procurement/approvals', icon: ClipboardCheck, roles: ['ADMIN', 'ACCOUNTING'], keywords: ['approve', 'inbox', 'pending'] },
-      { label: 'Roadmap',   href: '/roadmap',   icon: Map,             roles: [] },
+      // Admins only since 2026-12-09 (owner): the build plan, not part of the product.
+      { label: 'Roadmap',   href: '/roadmap',   icon: Map,             roles: ['ADMIN'] },
     ],
   },
   {
@@ -105,7 +105,8 @@ export const navigation: NavGroup[] = [
   {
     group: 'Admin',
     items: [
-      { label: 'Users',       href: '/admin/users',  icon: Users,    roles: ['ADMIN'] },
+      // Users (/admin/users) was listed here from the start but never had a
+      // page, so it 404'd; removed 2026-12-09 until the page is built.
       { label: 'Master Data', href: '/admin/master', icon: Settings, roles: ['ADMIN'], keywords: ['materials', 'finished goods', 'suppliers', 'branches', 'holidays', 'units', 'categories'] },
       // Week 9 Task 1: the Claude connection, models and AI spend.
       { label: 'AI Settings', href: '/admin/ai',     icon: Sparkles, roles: ['ADMIN'], keywords: ['Claude', 'KitchenAI', 'questions'] },

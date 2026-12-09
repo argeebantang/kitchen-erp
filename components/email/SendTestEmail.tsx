@@ -8,7 +8,8 @@ import { secondaryButtonClass } from '@/components/ui/form'
  * Admin → Email (Week 11 Task 2): one real email to your own notification
  * address. Refreshes the page afterwards — it is logged sent, skipped or failed.
  */
-export function SendTestEmail() {
+/** `disabled`: the demo admin's view only (lib/demo.ts). */
+export function SendTestEmail({ disabled = false }: { disabled?: boolean }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
@@ -32,7 +33,7 @@ export function SendTestEmail() {
 
   return (
     <div className="mt-4 border-t border-gray-100 pt-4">
-      <button type="button" onClick={send} disabled={busy} className={`${secondaryButtonClass} disabled:opacity-50`}>
+      <button type="button" onClick={send} disabled={disabled || busy} className={`${secondaryButtonClass} disabled:opacity-50`}>
         {busy ? 'Sending…' : 'Send a test email to me'}
       </button>
       {result && (

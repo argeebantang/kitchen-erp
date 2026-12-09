@@ -1,0 +1,5 @@
+# Caddy: HTTPS in front of the app. It gets and renews a free Let's Encrypt
+# certificate for this name by itself; ports 80 and 443 must be open (they are, NSG).
+kitchenerp-argee.taiwannorth.cloudapp.azure.com {
+	reverse_proxy app:3000
+}

@@ -5,6 +5,7 @@ import {
   BACKFILL_PRICE_DATE, BACKFILL_PRICE_NOTE, BACKFILL_PRICES, HISTORY_BRANCHES, HISTORY_STAFF, HISTORY_SUPPLIERS,
   MAIN_KITCHEN_CODE, SUPPLIER_PRICE_FACTOR, SUPPLIER_PRICE_NOTE, type StaffKey,
 } from './cast'
+import { demoPassword } from '../seed-passwords'
 
 /** Ids the simulation works with, resolved once. */
 export type Cast = {
@@ -14,8 +15,6 @@ export type Cast = {
   suppliers: { id: string; name: string; pattern: string; leadTimeDays: number; materialCodes: string[] }[]
 }
 
-/** The seed.ts password, so the history staff can log in on a dev machine like every other seeded user. */
-const SEED_PASSWORD = 'password123'
 
 /**
  * People, places, suppliers and prices (subtask 1.1). The caller has checked
@@ -35,7 +34,8 @@ export async function createCast(startedAt: Date): Promise<Cast> {
     throw new Error(`These branches already exist: ${taken.map(b => `${b.name} (${b.code})`).join(', ')} — rename or remove them first`)
   }
 
-  const passwordHash = await bcrypt.hash(SEED_PASSWORD, 12)
+  // The demo password, like seed.ts's non-admin users (password123 in development).
+  const passwordHash = await bcrypt.hash(demoPassword(), 12)
 
   return prisma.$transaction(async tx => {
     const branchIds = new Map<string, string>()

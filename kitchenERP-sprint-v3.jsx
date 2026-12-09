@@ -18,7 +18,7 @@ const plan = {
   meta: {
     name: "KitchenERP",
     subtitle: "Production & Inventory Management System + AI Insights",
-    stack: ["Next.js 15", "TypeScript", "Node.js", "Prisma", "PostgreSQL", "BullMQ", "Docker", "AWS", "Claude API"],
+    stack: ["Next.js 15", "TypeScript", "Node.js", "Prisma", "PostgreSQL", "BullMQ", "Docker", "Azure", "Claude API"],
     duration: "12 weeks",
   },
   phases: [
@@ -270,11 +270,12 @@ const plan = {
             // Added 2026-11-28 (owner): no automated tests existed; CI/CD's "test" step needs them — docs/2026-11-28-automated-testing-plan.md
             { t: "Automated tests: unit tests (Vitest) for pure logic, integration tests on a real test Postgres + Redis for the procurement, production, conversion, write-off and transfer flows (incl. two approvals at once → one 409), all run in CI; Playwright smoke tests after deploy",
               partial: "Unit tests done 2026-11-28 (FEFO, dates, decimals, stock rules, redirects, assistant roles, AI findings, periods). Integration harness done 2026-11-28: kitchen_erp_test rebuilt from the migrations and emptied before every test, fixtures, Redis db 1, guards against the dev database. Procurement flow done 2026-11-28 (25 tests: PR → PO → RR → stock, approvals, self-approval, partial deliveries). Middleware access done 2026-11-28 (67 tests: who reaches each URL per role, tokens, forwarded identity). Production / conversion / write-off done 2026-11-28 (30 tests) — and they found a real bug, fixed: a lot waiting to be written off as spoiled could be converted or sent to an outlet. Transfers, stock requests and concurrency done 2026-11-28 (25 tests: two approvers at once → one wins, 409, stock moves once). In CI 2026-11-28: 253 tests on every PR (Postgres + Redis service containers). Only Playwright left, after deploy." },
-            "Deploy to AWS: EC2 for API, RDS for PostgreSQL, S3 for file storage",
+            { t: "Deploy to the cloud (planned: AWS EC2, RDS, S3)",
+              partial: "Deployed 2026-12-08 on Azure's free account instead (AWS free plan had expired): one VM running Caddy (HTTPS), app, worker and Redis in Docker Compose; Azure Database for PostgreSQL; Azure Container Registry pulled with the VM's managed identity. Live with a public demo login and 90 days of history; nightly backups. No S3: nothing is stored as files. See docs/2026-12-08-azure-deployment.md. 2026-12-09: the demo login offers Admin too (demo-admin@kitchen.com): AI Settings and Email view only, addresses masked (docs/2026-12-09-demo-admin.md)." },
             { t: "GitHub Actions CI/CD: test → build → deploy on merge to main",
-              partial: "Test and build run on every PR (tests added 2026-11-28: unit + integration against Postgres and Redis service containers). Deploy on merge comes with the deploy task." },
+              partial: "Test and build run on every PR (tests added 2026-11-28: unit + integration against Postgres and Redis service containers). Deploy is one command, deploy/deploy.sh (2026-12-08), run by hand; deploy on merge is not done." },
             { t: "README: setup guide, architecture diagram, module overview, screenshots",
-              partial: "Written 2026-11-30, before deploy (owner): highlights, Mermaid architecture diagram, modules and roles, setup guide with seeded logins, tests, Docker. Screenshots skipped (owner). The live demo link and deploy section come after deploy." },
+              partial: "Written 2026-11-30, before deploy (owner): highlights, Mermaid architecture diagram, modules and roles, setup guide with seeded logins, tests, Docker. Screenshots skipped (owner). Live demo link and Deployment section added 2026-12-08." },
             "Loom video: 5-minute walkthrough — show the AI features prominently",
             "LinkedIn post with demo video and GitHub link",
           ],

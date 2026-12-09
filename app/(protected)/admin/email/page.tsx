@@ -2,6 +2,9 @@ import { EmailService, LATEST_EMAILS } from '@/services/email.service'
 import { formatDateTime } from '@/lib/dates'
 import { SendTestEmail } from '@/components/email/SendTestEmail'
 import { NotificationEmailField } from '@/components/email/NotificationEmailField'
+import { ViewOnlyNotice } from '@/components/ui/ViewOnlyNotice'
+import { getSession } from '@/lib/session'
+import { isDemoAdmin, maskEmails } from '@/lib/demo'
 
 const STATUS_CLASSES = {
   SENT:    'bg-emerald-50 text-emerald-700',
@@ -32,7 +35,11 @@ export const dynamic = 'force-dynamic'
  * the /admin guard in middleware.
  */
 export default async function EmailSettingsPage() {
-  const overview = await EmailService.overview()
+  const [overview, session] = await Promise.all([EmailService.overview(), getSession()])
+  // The public demo's Admin (lib/demo.ts): looks, changes nothing, and sees
+  // addresses masked, since the owner's own address is one of them.
+  const viewOnly = isDemoAdmin(session?.email)
+  const shown = (text: string | null) => (text !== null && viewOnly ? maskEmails(text) : text)
   const withAddress = overview.users.filter(user => user.notificationEmail !== null).length
 
   return (
@@ -43,6 +50,12 @@ export default async function EmailSettingsPage() {
           Approval requests, decisions and the end-of-day summary are also emailed — to each person&apos;s notification address, never their login
         </p>
       </div>
+
+      {viewOnly && (
+        <ViewOnlyNotice>
+          You are signed in as the demo admin: you can look around, but sending a test and changing addresses are turned off, and addresses are partly hidden.
+        </ViewOnlyNotice>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="rounded-xl border border-gray-200 bg-white p-5">
@@ -61,7 +74,7 @@ export default async function EmailSettingsPage() {
             From <span className="font-medium text-gray-700">{overview.from}</span>
             {overview.from.includes('onboarding@resend.dev') && ' — Resend\'s test sender: it delivers only to the Resend account\'s own address until you verify a domain and set EMAIL_FROM.'}
           </p>
-          <SendTestEmail />
+          <SendTestEmail disabled={viewOnly} />
         </section>
 
         <section className="rounded-xl border border-gray-200 bg-white p-5">
@@ -99,7 +112,7 @@ export default async function EmailSettingsPage() {
                   <td className="px-4 py-2 text-gray-500">{user.role.replace(/_/g, ' ').toLowerCase()}</td>
                   <td className="px-4 py-2 text-xs text-gray-400">{user.loginEmail}</td>
                   <td className="px-4 py-2">
-                    <NotificationEmailField userId={user.id} name={user.name} initial={user.notificationEmail} />
+                    <NotificationEmailField userId={user.id} name={user.name} initial={shown(user.notificationEmail)} disabled={viewOnly} />
                   </td>
                 </tr>
               ))}
@@ -134,10 +147,10 @@ export default async function EmailSettingsPage() {
                     </td>
                     <td className="px-4 py-2 text-gray-500">{KIND_LABELS[row.kind] ?? row.kind}</td>
                     <td className="px-4 py-2 text-gray-700">
-                      {row.userName ?? '—'} <span className="block text-xs text-gray-400">{row.toAddress ?? 'no address'}</span>
+                      {row.userName ?? '—'} <span className="block text-xs text-gray-400">{shown(row.toAddress) ?? 'no address'}</span>
                     </td>
                     <td className="px-4 py-2 text-gray-700">{row.subject}</td>
-                    <td className="px-4 py-2 text-xs text-gray-500">{row.error ?? ''}</td>
+                    <td className="px-4 py-2 text-xs text-gray-500">{shown(row.error) ?? ''}</td>
                   </tr>
                 ))}
               </tbody>

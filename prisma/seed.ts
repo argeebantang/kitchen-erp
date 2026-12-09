@@ -1,5 +1,7 @@
-import { PrismaClient, Role, BranchType } from '@prisma/client'
+import { PrismaClient, Role, BranchType, BomKind } from '@prisma/client'
 import bcrypt from 'bcryptjs'
+import { adminPassword, demoPassword } from './seed-passwords'
+import { DEMO_ADMIN_EMAIL } from '@/lib/demo'
 
 const prisma = new PrismaClient()
 
@@ -32,6 +34,9 @@ type SeedMaterial = {
 }
 
 const MATERIALS: SeedMaterial[] = [
+  // Whole Pig and Lemongrass: Lechon's ingredients (Week 7, first entered through the API).
+  { code: 'RM-PIG-WHOLE',   name: 'Whole Pig (Dressed)',     category: 'Meat & Offal',            unit: 'kg', reorderPoint: '0',  price: '260.00' },
+  { code: 'RM-LEMONGRASS',  name: 'Lemongrass (Tanglad)',    category: 'Produce',                 unit: 'kg', reorderPoint: '0',  price: '80.00'  },
   { code: 'RM-PORK-BELLY',  name: 'Pork Belly',              category: 'Meat & Offal',            unit: 'kg', reorderPoint: '20', price: '380.00' },
   { code: 'RM-PORK-BLOOD',  name: 'Pork Blood',              category: 'Meat & Offal',            unit: 'L',  reorderPoint: '15', price: '90.00'  },
   { code: 'RM-PORK-LUNGS',  name: 'Pork Lungs',              category: 'Meat & Offal',            unit: 'kg', reorderPoint: '10', price: '180.00' },
@@ -75,6 +80,8 @@ type SeedBom = {
   name: string
   description: string
   sellingPrice: string
+  // Hours a lot stays sellable after it is made (Week 6 expiry, Week 7 FEFO).
+  shelfLifeHours: number
   batchSize: string
   batchUnit: string
   notes: string
@@ -83,10 +90,32 @@ type SeedBom = {
 
 const FINISHED_GOODS: SeedBom[] = [
   {
+    // Lydia's main dish (Week 7, first entered through the API as admin).
+    code:         'FG-LECHON',
+    name:         'Lechon',
+    description:  'Whole roasted pig, sold by the kilo',
+    sellingPrice: '750.00',
+    shelfLifeHours: 48,
+    batchSize:    '20',
+    batchUnit:    'kg',
+    notes:        'One dressed pig per batch',
+    lines: [
+      { code: 'RM-PIG-WHOLE',  quantity: '32' },
+      { code: 'RM-LEMONGRASS', quantity: '1' },
+      { code: 'RM-ONION-RED',  quantity: '0.5' },
+      { code: 'RM-SALT',       quantity: '0.4' },
+      { code: 'RM-GARLIC',     quantity: '0.4' },
+      { code: 'RM-OIL',        quantity: '0.3' },
+      { code: 'RM-PEPPER',     quantity: '0.04' },
+      { code: 'RM-BAYLEAF',    quantity: '0.02' },
+    ],
+  },
+  {
     code:         'FG-DINUGUAN',
     name:         'Dinuguan',
     description:  'Pork stewed in blood, vinegar and chili.',
     sellingPrice: '260.00',
+    shelfLifeHours: 72,
     batchSize:    '10',
     batchUnit:    'kg',
     notes:        'Simmer 45–60 min. Add vinegar without stirring, then boil off the sharpness.',
@@ -109,6 +138,7 @@ const FINISHED_GOODS: SeedBom[] = [
     name:         'Lechon Paksiw',
     description:  'Roast pork simmered in liver sauce, vinegar and sugar.',
     sellingPrice: '320.00',
+    shelfLifeHours: 96,
     batchSize:    '10',
     batchUnit:    'kg',
     notes:        'Uses day-old lechon. Simmer until the sauce coats the meat.',
@@ -129,6 +159,7 @@ const FINISHED_GOODS: SeedBom[] = [
     name:         'Bopis',
     description:  'Minced pork lungs and heart sautéed with annatto and chili.',
     sellingPrice: '280.00',
+    shelfLifeHours: 72,
     batchSize:    '8',
     batchUnit:    'kg',
     notes:        'Boil offal first, then mince fine. Sauté until liquid reduces.',
@@ -151,13 +182,54 @@ const FINISHED_GOODS: SeedBom[] = [
   },
 ]
 
+// ─── CONVERSION RECIPES ──────────────────────────────────────────────────────
+// A conversion makes one finished good from another (Week 7): unsold Lechon
+// becomes Paksiw. sourceQuantity of the source good per batch, plus lines.
+
+type SeedConversion = {
+  output: string
+  source: string
+  sourceQuantity: string
+  batchSize: string
+  batchUnit: string
+  notes: string
+  lines: { code: string; quantity: string }[]
+}
+
+const CONVERSIONS: SeedConversion[] = [
+  {
+    output:         'FG-LECHON-PAKSIW',
+    source:         'FG-LECHON',
+    sourceQuantity: '6',
+    batchSize:      '10',
+    batchUnit:      'kg',
+    notes:          'Unsold lechon, chopped. Simmer until the sauce coats the meat.',
+    lines: [
+      { code: 'RM-LIVER-SAUCE', quantity: '1.5' },
+      { code: 'RM-VINEGAR',     quantity: '0.6' },
+      { code: 'RM-SUGAR-BROWN', quantity: '0.35' },
+      { code: 'RM-ONION-RED',   quantity: '0.25' },
+      { code: 'RM-GARLIC',      quantity: '0.12' },
+      { code: 'RM-SALT',        quantity: '0.03' },
+      { code: 'RM-PEPPER',      quantity: '0.012' },
+      { code: 'RM-BAYLEAF',     quantity: '0.006' },
+    ],
+  },
+]
+
 async function main() {
   // ── Users ──────────────────────────────────────────────────────────────────
   console.log('Seeding users...')
-  const passwordHash = await bcrypt.hash('password123', 12)
+  // admin@kitchen.com's password is private; everyone else's is the public
+  // demo password, the demo admin's included (both password123 in
+  // development, see seed-passwords.ts). The demo admin may look at every
+  // admin page but not change AI Settings or Email (lib/demo.ts).
+  const passwordHash      = await bcrypt.hash(demoPassword(), 12)
+  const adminPasswordHash = await bcrypt.hash(adminPassword(), 12)
 
   const users = [
     { email: 'admin@kitchen.com',       name: 'Admin User',       role: Role.ADMIN },
+    { email: DEMO_ADMIN_EMAIL,          name: 'Demo Admin',       role: Role.ADMIN },
     { email: 'procurement@kitchen.com', name: 'Juan Procurement', role: Role.PROCUREMENT_MANAGER },
     { email: 'production@kitchen.com',  name: 'Maria Production', role: Role.PRODUCTION_MANAGER },
     { email: 'branch@kitchen.com',      name: 'Pedro Branch',     role: Role.BRANCH_MANAGER },
@@ -169,7 +241,7 @@ async function main() {
     await prisma.user.upsert({
       where:  { email: user.email },
       update: {},
-      create: { ...user, passwordHash },
+      create: { ...user, passwordHash: user.email === 'admin@kitchen.com' ? adminPasswordHash : passwordHash },
     })
     console.log(`  ✓ ${user.role.padEnd(20)} ${user.email}`)
   }
@@ -328,13 +400,14 @@ async function main() {
         categoryId:   dishCategoryId,
         unitId,
         sellingPrice: good.sellingPrice,
+        shelfLifeHours: good.shelfLifeHours,
       },
     })
 
     // Skip if a BOM already exists. Re-running the seed must not stack new
     // versions — versions represent real recipe changes, not seed runs.
     const existingBom = await prisma.bOM.findFirst({
-      where:  { finishedGoodId: finishedGood.id },
+      where:  { finishedGoodId: finishedGood.id, kind: BomKind.PRODUCTION },
       select: { id: true },
     })
 
@@ -346,6 +419,7 @@ async function main() {
     await prisma.bOM.create({
       data: {
         finishedGoodId: finishedGood.id,
+        kind:           BomKind.PRODUCTION,
         version:        1,
         isActive:       true,
         batchSize:      good.batchSize,
@@ -374,7 +448,51 @@ async function main() {
     console.log(`  ✓ ${good.name.padEnd(16)} v1 · ${good.batchSize}${good.batchUnit} batch · ${good.lines.length} lines`)
   }
 
-  console.log('\nDone. Password for all users: password123')
+  // ── Conversion recipes ─────────────────────────────────────────────────────
+  console.log('\nSeeding conversion recipes...')
+
+  for (const conversion of CONVERSIONS) {
+    const [output, source] = await Promise.all([
+      prisma.finishedGood.findUniqueOrThrow({ where: { code: conversion.output } }),
+      prisma.finishedGood.findUniqueOrThrow({ where: { code: conversion.source } }),
+    ])
+
+    // Same rule as the BOMs above: an existing recipe is never stacked on.
+    const existing = await prisma.bOM.findFirst({
+      where:  { finishedGoodId: output.id, kind: BomKind.CONVERSION },
+      select: { id: true },
+    })
+    if (existing) {
+      console.log(`  · ${output.name.padEnd(16)} conversion already present, skipped`)
+      continue
+    }
+
+    await prisma.bOM.create({
+      data: {
+        finishedGoodId:       output.id,
+        kind:                 BomKind.CONVERSION,
+        version:              1,
+        isActive:             true,
+        batchSize:            conversion.batchSize,
+        batchUnitId:          unitByAbbr.get(conversion.batchUnit)!,
+        sourceFinishedGoodId: source.id,
+        sourceQuantity:       conversion.sourceQuantity,
+        notes:                conversion.notes,
+        items: {
+          create: conversion.lines.map(line => {
+            const materialId = materialByCode.get(line.code)
+            if (!materialId) throw new Error(`Unknown material ${line.code} in ${conversion.output} conversion`)
+            const material = MATERIALS.find(m => m.code === line.code)!
+            return { materialId, quantity: line.quantity, unitId: unitByAbbr.get(material.unit)! }
+          }),
+        },
+      },
+    })
+
+    console.log(`  ✓ ${output.name.padEnd(16)} from ${conversion.sourceQuantity}${conversion.batchUnit} ${source.name} · ${conversion.batchSize}${conversion.batchUnit} batch · ${conversion.lines.length} lines`)
+  }
+
+  console.log('\nDone. Passwords: DEMO_PASSWORD (the demo admin too), and SEED_ADMIN_PASSWORD for admin@kitchen.com (both password123 in development).')
 }
 
 main()

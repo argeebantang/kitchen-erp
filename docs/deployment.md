@@ -1,63 +1,166 @@
 # Deployment
 
-**Status: not yet implemented.** Nothing in this repo currently deploys anywhere — there is no production environment, no app Dockerfile, and no deploy job. This document describes (1) what exists today, and (2) the target deployment approach (AWS + GitHub Actions), so implementation work has a clear direction instead of being decided ad hoc when the time comes. Treat section 2 as a proposal to confirm, not a decision already made.
+**Live:** https://kitchenerp-argee.taiwannorth.cloudapp.azure.com, deployed 2026-12-08 on an Azure free account.
+How it was built, step by step, and why: [2026-12-08-azure-deployment.md](2026-12-08-azure-deployment.md).
 
-## 1. Current State
+The hosting must cost nothing. Every resource below is on the free account's list, except the VM's public IP
+(see [Cost](#cost)).
 
-* **CI**: `.github/workflows/ci.yml` runs on push to `main`/`develop` and on PRs into `main` — `npm ci`, `tsc --noEmit`, `npm run lint`, `prisma validate`, and `npm run build` (with placeholder env vars; no query runs during the build). A parallel `test` job (2026-11-28) runs the unit and integration tests against Postgres 16 and Redis 7 service containers (`docs/2026-11-28-automated-testing-plan.md`). No deploy step exists yet.
-* **Local dev infra**: `docker-compose.yml` runs Postgres 16 and Redis 7 for local development only. The Next.js app runs via `npm run dev`/`next start`, and the worker via `npm run worker`/`npm run worker:start` — neither in a container.
-* **Config**: `lib/config.ts` requires `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `NEXT_PUBLIC_APP_URL` at startup (throws immediately if any are missing) — see `.env.example`. Any deploy target must supply these to both the app and the worker. Optional: `ANTHROPIC_API_KEY`, `AI_MONTHLY_BUDGET_USD`, `AI_DATABASE_URL` (Week 9), `RESEND_API_KEY` and `EMAIL_FROM` (Week 11 — email; the worker sends notification emails, the app sends the test and, later, reports). `EMAIL_FROM` must be on a domain verified in Resend before real users get email; the default `onboarding@resend.dev` only delivers to the Resend account's own address.
-* **Database migrations**: tracked in `prisma/migrations/`, baselined as `0_init` and applied with `prisma migrate deploy` (see [database.md](database.md#migrations)). A deploy runs the same command.
-* **Background jobs**: a BullMQ worker exists (`worker/index.ts`: the PR-submitted notification, plus the daily 06:00 Manila low-stock and stock-reconciliation jobs) and must run as its **own, always-on process** next to the app. It is not part of `next start`. The daily schedules are stored in Redis and registered by the worker at startup — no OS crontab — so if the worker is down, nothing runs until it is back (then the missed run happens once). Run exactly one worker per environment until concurrency is deliberately configured.
-* **Real-time notifications** hold a Server-Sent Events response open per visible tab (`GET /api/notifications/stream`) and use Redis pub/sub between processes. The app must run as a **long-running Node server** (not serverless functions). A load balancer in front needs an idle timeout above the 25 s heartbeat and should serve HTTP/2, so many open streams don't hit the browser's 6-connections-per-site HTTP/1.1 limit. Several app instances work as-is: each subscribes to Redis.
-* **PDF export** renders in the request with `@react-pdf/renderer` (Node runtime) — no Chromium, no file storage.
+## What runs where
 
-## 2. Target Approach: AWS + GitHub Actions
+```mermaid
+flowchart LR
+    U["Browser / phone"] -->|"HTTPS 443"| C
+    subgraph VM["vm-kitchenerp-tw · B2ats v2, 1 GB RAM, 2 GB swap · Ubuntu 24.04 · Taiwan North"]
+        C["caddy<br/>Let's Encrypt"] --> A["app<br/>next start :3000"]
+        A --> R[("redis")]
+        W["worker<br/>BullMQ, schedules"] --> R
+    end
+    A -->|"TLS"| PG[("Azure Database for PostgreSQL<br/>Flexible Server B1ms, 32 GB")]
+    W -->|"TLS"| PG
+    ACR["Azure Container Registry<br/>acrkitchenerptw"] -->|"pull (managed identity, AcrPull)"| VM
+    DEV["WSL: deploy/deploy.sh"] -->|"push"| ACR
+    DEV -->|"az vm run-command"| VM
+```
 
-This aligns with the project's stack (Next.js, Postgres, Redis/BullMQ) and the direction noted in the project roadmap. Proposed shape, minimal enough to run this app without over-building infrastructure for a system this size:
+| Resource | Name | Notes |
+|---|---|---|
+| Resource group | `argee-kitchen-erp` (Southeast Asia) | Holds everything; deleting it deletes all of it. Its region is only where its metadata lives |
+| VM | `vm-kitchenerp-tw`, Standard_B2ats_v2, Taiwan North | The only free x86 size on this account (B1s is not on the list; B2pts v2 is Arm). Prepared at first boot by cloud-init (updates, swap, Docker, Azure CLI) |
+| OS disk | 64 GB Premium SSD (P6) | The free size; the 30 GB default would be billed |
+| Public IP | Standard, static, DNS name `kitchenerp-argee.taiwannorth.cloudapp.azure.com` | Not free, see Cost |
+| NSG | 22 from the owner's home IP only; 80 and 443 from anywhere | Redis and port 3000 are not published at all |
+| Database | `psql-kitchenerp-tw`, PostgreSQL 16, B1ms, 32 GB, no HA, no storage autogrow | Public access with one firewall rule: the VM's IP. "Allow all Azure services" is off. TLS is enforced |
+| Registry | `acrkitchenerptw`, Standard | Admin user disabled |
 
-### Compute
-* **App**: containerize the Next.js app (`next build` → `output: 'standalone'`, run behind a small Node process) and run it on **ECS Fargate** rather than raw EC2 — no servers to patch, scales to zero-effort for a project this size, and GitHub Actions can push directly to it. (EC2 is a reasonable fallback if ECS is judged unnecessary complexity, but it means owning OS patching, process supervision, and zero-downtime deploys by hand — worth deciding deliberately rather than defaulting to it.)
-* **Background jobs**: a second small ECS service/task running the worker process, sharing the same image, pointed at the same Redis. Today `npm run worker:start` runs `worker/index.ts` through `tsx` (a devDependency) with `--env-file=.env`; a container gets its environment injected, so the production command needs deciding — compile the worker, or keep `tsx` and drop the env-file flag.
+On the VM, `~/kitchen-erp` holds `compose.yml`, `Caddyfile` and `backup.sh` (copies of [deploy/](../deploy), refreshed
+by every deploy) and `.env`, which exists only there (mode 600).
 
-### Data
-* **Database**: **RDS for PostgreSQL** (matching the local `postgres:16` version), Multi-AZ only once there's a real availability requirement — start single-AZ to control cost.
-* **Cache/queue**: **ElastiCache for Redis**, matching local `redis:7`.
-* **File storage** (when needed — receipts, attachments; PDFs are currently rendered on demand, not stored): **S3**, accessed via presigned URLs rather than proxying files through the app server.
+### Why Taiwan North
 
-### Networking
-* App and worker in private subnets; RDS and ElastiCache in private subnets with security groups scoped to the app's security group only (never publicly reachable).
-* An Application Load Balancer (or ECS-managed ingress) in front of the app service for TLS termination.
+The free subscription may create the B2ats v2 VM in only a few regions; in Asia: East Asia (Hong Kong), Taiwan North,
+India South Central, New Zealand North (`az vm list-skus --size Standard_B2ats_v2 --all`). Singapore, Japan and
+Korea are restricted. The first server ran in **Hong Kong**, where **Anthropic's API refuses every request** (403
+"Request not allowed", even for a fake key), so KitchenAI could not work. Everything moved to Taiwan North on
+2026-12-08 and the Hong Kong resources were deleted.
 
-### CI/CD (GitHub Actions)
-Extend the existing `ci.yml` rather than replacing it — keep typecheck/lint/`prisma validate`/build as required checks, and add a deploy workflow gated on merge to `main`:
+## Configuration on the server
 
-1. Run the existing CI checks (fail fast, same as today).
-2. Build and push a Docker image to **ECR**, tagged with the commit SHA.
-3. Run `prisma migrate deploy` against the target database as a distinct step *before* the new app version goes live — migrations and app deploys should not be bundled into one implicit step, so a failed migration blocks the deploy instead of partially rolling out.
-4. Update the ECS service to the new image (`aws ecs update-service --force-new-deployment` or an action like `aws-actions/amazon-ecs-deploy-task-definition`), relying on ECS's rolling deployment for zero-downtime rollout.
-5. Deploy the worker service the same way, from the same image, after the app — both must run against the migrated schema with a freshly generated Prisma client.
+`.env` has the variables of [.env.example](../.env.example), plus:
 
-### Environments
-* At minimum: **staging** (auto-deploy on merge to `main`) and **production** (manual approval / tag-triggered), each with its own RDS instance, ElastiCache instance, and secrets — never share a database between environments.
-* `develop`/`main` branch roles should be confirmed against the existing CI trigger (`ci.yml` already treats both as first-class branches) before wiring deploy triggers to either.
+| Variable | Value |
+|---|---|
+| `TAG` | The image to run. `deploy/deploy.sh` sets it |
+| `DATABASE_URL` | `postgresql://kitchenadmin:…@psql-kitchenerp-tw.postgres.database.azure.com:5432/kitchen_erp?schema=public&sslmode=require` |
+| `REDIS_URL` | `redis://redis:6379`, the compose service, not localhost |
+| `NEXT_PUBLIC_APP_URL` | The https address above (QR labels and links) |
+| `DEMO_PASSWORD` | The public demo password. `/login` lists the demo roles with it ([app/login/page.tsx](../app/login/page.tsx)), Admin as `demo-admin@kitchen.com`, which may not change AI Settings or Email ([lib/demo.ts](../lib/demo.ts)) |
+| `SEED_ADMIN_PASSWORD` | `admin@kitchen.com`'s password, private. Read it on the server: `grep SEED_ADMIN ~/kitchen-erp/.env` |
+| `ANTHROPIC_API_KEY` | Set by the owner: a key from a dedicated Anthropic Console workspace with its own spend limit (the hard cap) |
+| `AI_MONTHLY_BUDGET_USD` | `5`, the app's soft cap below the Console limit. Every visitor's question is a paid call |
+| `AI_DATABASE_URL` | The assistant's read-only login, `kitchen_ai_reader` (password set on the server, 2026-12-08) |
+| `RESEND_API_KEY` | Set by the owner. Email goes only to users with a notification email; no seeded demo user has one |
 
-### Secrets
-* Use **GitHub Actions environment secrets** (scoped per environment: staging/production) for `AWS_*` deploy credentials, and **AWS Secrets Manager** (or SSM Parameter Store) for runtime app secrets (`DATABASE_URL`, `JWT_SECRET`, `REDIS_URL`) injected into the ECS task definition — never bake secrets into the Docker image or commit them.
-* Rotate `JWT_SECRET` deliberately: rotating it invalidates all existing sessions (see `lib/auth.ts`), so treat it as a breaking action requiring a heads-up, not a routine rotation.
+The image is built with placeholder settings (see the [Dockerfile](../Dockerfile)), so every value above is read at
+run time. A page that needs one must render per request (`/login` sets `dynamic = 'force-dynamic'` for `DEMO_PASSWORD`).
 
-### Observability
-* Ship container logs to **CloudWatch Logs** (default for ECS/Fargate) at minimum; the app already differentiates `NODE_ENV` for Prisma query logging (`lib/prisma.ts` logs `query`/`error`/`warn` in development, `error` only in production) — keep production log volume in mind before adding more verbose logging.
-* Add basic uptime/error alerting (CloudWatch Alarms or a lighter tool) before this handles real orders — there is none today.
+## Deploying
 
-## 3. Rollback
+```bash
+deploy/deploy.sh            # build this commit, push, migrate, restart (refuses uncommitted changes)
+deploy/deploy.sh <tag>      # run an image already in the registry: a rollback
+```
 
-* Because deploys are image-tagged by commit SHA, rolling back the app is redeploying the previous task definition/image — keep this fast and documented once the pipeline exists.
-* Migrations are the harder part of rollback: Prisma migrations are forward-only, so keep them reviewed and additive-first (per [database.md](database.md#migration-checklist)) — a destructive migration with no down-migration plan can make an app rollback pointless if the schema no longer matches.
+It needs Docker Desktop running and an Azure CLI login. Device-code login is blocked by the directory's security
+defaults, so use the browser login:
 
-## 4. Open Decisions
+```bash
+az login --tenant <directory id>     # Portal → Microsoft Entra ID → Overview → Tenant ID
+```
 
-These need a decision before implementation starts, not assumptions baked into automation:
+What it does ([deploy/deploy.sh](../deploy/deploy.sh), [deploy/remote-deploy.sh](../deploy/remote-deploy.sh)):
 
-* ECS Fargate vs. plain EC2 (cost vs. operational simplicity trade-off).
-* Whether `develop` deploys anywhere (a second staging-like environment) or is purely a pre-`main` integration branch.
+1. Builds `acrkitchenerptw.azurecr.io/kitchen-erp:<short commit>` for linux/amd64 and pushes it. The tag is the
+   commit, so a dirty working tree is refused.
+2. Sends a script to the VM with `az vm run-command` (no SSH key needed). The script carries this checkout's
+   `compose.yml`, `Caddyfile` and `backup.sh`.
+3. On the VM, it sets `TAG`, then logs in to the registry with the VM's managed identity and pulls the image.
+4. Runs `prisma migrate deploy`. If that fails, it stops there and the old version keeps running.
+5. Runs `docker compose up -d`, which replaces only what changed, and prunes images unused for 7 days. The previous
+   version stays available for a rollback for a week.
+6. Installs the nightly backup's cron line.
+7. Back in WSL, waits for `/login` to answer 200.
+
+**Tested 2026-12-08:** 67 s for a redeploy. Redeploying the same tag changes nothing.
+
+## First-time database setup
+
+Already done on 2026-12-08; this is how to repeat it on a new database:
+
+```bash
+docker compose run --rm migrate                                           # tables
+docker compose run --rm --no-deps -T app node_modules/.bin/tsx prisma/seed.ts            </dev/null
+docker compose run --rm --no-deps -T app node_modules/.bin/tsx prisma/history/index.ts   </dev/null  # 90 days, ~90 s
+```
+
+`</dev/null` matters when these lines run inside a script that bash reads from stdin (as `az vm run-command` does):
+`docker compose run` reads stdin too and would swallow the rest of the script.
+
+## Backups
+
+- **Nightly `pg_dump`** at 02:00 Manila (cron, 18:00 UTC) by [deploy/backup.sh](../deploy/backup.sh). It writes to
+  `~/backups` on the VM, keeps 14 days and logs to `~/backups/backup.log`. A seeded database dumps to about 1 MB.
+  Tested 2026-12-08: the dump restored into a scratch database with all 576 production orders.
+- **Copy one home:** `scp kitchen:~/backups/<file>.dump .` Then
+  `pg_restore --no-owner --no-privileges -d <database> <file>.dump`.
+- **Azure's own backups:** 7 days, point-in-time. A restore creates a *second* server, which falls outside the free
+  750 hours, so use it only in an emergency.
+
+## Operating it
+
+On the VM (`ssh kitchen`, then `cd ~/kitchen-erp`):
+
+| Task | Command |
+|---|---|
+| Status | `docker compose ps` |
+| Logs | `docker compose logs app --tail 50` (or `worker`, `caddy`). Logs rotate at 3 × 10 MB per container |
+| Memory | `docker stats --no-stream`; `free -h` (all four containers use about 250 MB) |
+| Restart | `docker compose restart app worker` |
+| Database shell | `docker run --rm -it postgres:16-alpine psql "host=psql-kitchenerp-tw.postgres.database.azure.com dbname=kitchen_erp user=kitchenadmin sslmode=require"` |
+
+Without SSH, the same commands run through Azure:
+`az vm run-command invoke -g argee-kitchen-erp -n vm-kitchenerp-tw --command-id RunShellScript --scripts '<command>'`.
+
+**`docker run --env-file .env` keeps the quote marks**, unlike Compose's `env_file`. Don't feed this `.env` to
+`docker run --env-file`: a quoted `DATABASE_URL` is rejected, and the error message prints it, password included.
+
+**SSH from a new IP:** the NSG admits only the owner's home IP. When it changes, update the SSH rule's source
+(VM → Networking → Network settings).
+
+## Cost
+
+| Item | Free allowance (12 months) | Used |
+|---|---|---|
+| VM B2ats v2 | 750 h/month | ≤ 744 h |
+| P6 disk | 2 × 64 GB | 1 |
+| PostgreSQL B1ms | 750 h, 32 GB storage, 32 GB backup | 1 server, ~1 MB of data |
+| Container Registry Standard | 1 registry | 1 |
+| Outbound bandwidth | 15 GB/month | A demo uses very little |
+| **Public IPv4** | **Not on the list** | About $3.65/month after the trial credit |
+
+- **Until about 2027-01-04:** the $200 trial credit covers everything outside the list.
+- **Before that date:** upgrade to pay-as-you-go, or the subscription is disabled. Then decide whether to keep the
+  public IP (about $40 a year) or replace it with a Cloudflare Tunnel, which needs a domain.
+- **By about 2027-11-20:** back up, then delete the resource group. After 12 months everything bills at normal
+  rates.
+- **Watch:** a $1/month budget alert; the subscription Overview's *Top free services → Limit exceeded*, which must
+  stay 0; and Cost Management → Cost analysis.
+
+## Not done yet
+
+- **Deploy on merge from GitHub Actions.** The script is ready for it; it would need an Azure service principal in
+  GitHub secrets. Not done: the owner deploys by hand.
+- **Playwright smoke tests** against the live site.
+- **A least-privilege database login for the app.** The app uses the server admin `kitchenadmin`, because migrations
+  create the `kitchen_ai_reader` role, which needs CREATEROLE.
+- **Uptime alerts.** Azure Monitor alert rules are billed; a free external checker would do.
