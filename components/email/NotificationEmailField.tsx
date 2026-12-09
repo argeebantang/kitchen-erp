@@ -7,7 +7,13 @@ import { useRouter } from 'next/navigation'
  * One user's notification address on Admin → Email (Week 11 Task 2): edit and
  * Save; empty stops their emails. The login email is not touched.
  */
-export function NotificationEmailField({ userId, name, initial }: { userId: string; name: string; initial: string | null }) {
+export function NotificationEmailField({ userId, name, initial, disabled = false }: {
+  userId: string
+  name: string
+  initial: string | null
+  /** The demo admin's view only (lib/demo.ts). */
+  disabled?: boolean
+}) {
   const router = useRouter()
   const [value, setValue] = useState(initial ?? '')
   const [busy, setBusy] = useState(false)
@@ -47,13 +53,14 @@ export function NotificationEmailField({ userId, name, initial }: { userId: stri
           value={value}
           onChange={event => { setValue(event.target.value); setSaved(false) }}
           placeholder="No emails"
+          disabled={disabled}
           aria-label={`Notification email for ${name}`}
-          className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-400"
+          className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-400 disabled:bg-gray-50 disabled:text-gray-500"
         />
         <button
           type="button"
           onClick={save}
-          disabled={busy || !changed}
+          disabled={disabled || busy || !changed}
           className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-40"
         >
           {busy ? '…' : 'Save'}

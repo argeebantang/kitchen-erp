@@ -16,7 +16,11 @@ const DEFAULT_MESSAGE = 'Kumusta? Pakisabi kung nababasa mo ito.'
  * D10) and shows the reply with what it cost. Refreshes the page afterwards
  * so the call appears under Latest calls and in this month's spend.
  */
-export function TestConnection({ maxLength }: { maxLength: number }) {
+export function TestConnection({ maxLength, disabled = false }: {
+  maxLength: number
+  /** The demo admin's view only (lib/demo.ts). */
+  disabled?: boolean
+}) {
   const router = useRouter()
   const [message, setMessage] = useState(DEFAULT_MESSAGE)
   const [busy, setBusy]       = useState(false)
@@ -58,9 +62,9 @@ export function TestConnection({ maxLength }: { maxLength: number }) {
           value={message}
           maxLength={maxLength}
           onChange={event => setMessage(event.target.value)}
-          disabled={busy}
+          disabled={disabled || busy}
         />
-        <button type="submit" className={`${primaryButtonClass} whitespace-nowrap`} disabled={busy}>
+        <button type="submit" className={`${primaryButtonClass} whitespace-nowrap`} disabled={disabled || busy}>
           {busy ? 'Asking Claude…' : 'Test connection'}
         </button>
       </div>

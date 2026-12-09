@@ -4,6 +4,9 @@ import { shortDateLabel } from '@/lib/dates'
 import { formatUsd } from '@/lib/format'
 import { RecentAiCalls } from '@/components/ai/RecentAiCalls'
 import { TestConnection } from '@/components/ai/TestConnection'
+import { ViewOnlyNotice } from '@/components/ui/ViewOnlyNotice'
+import { getSession } from '@/lib/session'
+import { isDemoAdmin } from '@/lib/demo'
 
 /** The bar turns amber from here, so the budget running out is not a surprise. */
 const BUDGET_WARNING_PERCENT = 80
@@ -20,7 +23,9 @@ export const dynamic = 'force-dynamic'
  * ADMIN only — the /admin guard in middleware.
  */
 export default async function AiSettingsPage() {
-  const overview = await AiService.overview()
+  const [overview, session] = await Promise.all([AiService.overview(), getSession()])
+  // The public demo's Admin (lib/demo.ts): Test connection spends the owner's money.
+  const viewOnly = isDemoAdmin(session?.email)
   const percent = overview.budgetUsedPercent
   const barColour = percent >= 100 ? 'bg-red-500' : percent >= BUDGET_WARNING_PERCENT ? 'bg-amber-500' : 'bg-orange-500'
 
@@ -32,6 +37,12 @@ export default async function AiSettingsPage() {
           The Claude API connection behind the KitchenAI features, the model each one uses, and what they cost
         </p>
       </div>
+
+      {viewOnly && (
+        <ViewOnlyNotice>
+          You are signed in as the demo admin: you can look around, but Test connection is turned off. It makes a real, paid call to Claude.
+        </ViewOnlyNotice>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="rounded-xl border border-gray-200 bg-white p-5">
@@ -56,7 +67,7 @@ export default async function AiSettingsPage() {
               </p>
             </>
           )}
-          <TestConnection maxLength={TEST_MESSAGE_MAX} />
+          <TestConnection maxLength={TEST_MESSAGE_MAX} disabled={viewOnly} />
         </section>
 
         <section className="rounded-xl border border-gray-200 bg-white p-5">

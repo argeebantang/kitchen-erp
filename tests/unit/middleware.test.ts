@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { middleware } from '@/middleware'
 import { COOKIE_NAME, signToken } from '@/lib/jwt'
 import { ASSISTANT_ROLES } from '@/services/assistant.service'
+import { DEMO_ADMIN_EMAIL, DEMO_ADMIN_REFUSAL } from '@/lib/demo'
 
 /**
  * middleware.ts is the only thing that decides who may reach a URL — and for
@@ -241,5 +242,39 @@ describe('who the route handlers are told the user is', () => {
   it('still checks the role from the token, not a spoofed header', async () => {
     const res = await send('/api/approvals', { role: VIEWER, method: 'POST', headers: { 'x-user-role': ADMIN } })
     expect(outcome(res)).toBe(403)
+  })
+})
+
+describe('the public demo admin (lib/demo.ts)', () => {
+  const demoAdmin = () => signToken({ userId: 'user-demo-admin', email: DEMO_ADMIN_EMAIL, role: ADMIN })
+
+  it.each([
+    ['/admin/ai', 'GET'],
+    ['/admin/ai/questions', 'GET'],
+    ['/admin/email', 'GET'],
+    ['/admin/master', 'GET'],
+    ['/api/materials', 'POST'],
+  ])('may open %s (%s) like any admin', async (path, method) => {
+    expect(outcome(await send(path, { token: await demoAdmin(), method }))).toBe('allowed')
+  })
+
+  it.each([
+    ['/api/ai/test', 'POST'],
+    ['/api/email/test', 'POST'],
+    ['/api/email/recipients/someone', 'PUT'],
+    ['/api/auth/register', 'POST'],
+  ])('may not %s (%s): 403 with the view-only message', async (path, method) => {
+    const res = await send(path, { token: await demoAdmin(), method })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: DEMO_ADMIN_REFUSAL })
+  })
+
+  it.each([
+    ['/api/ai/test', 'POST'],
+    ['/api/email/test', 'POST'],
+    ['/api/email/recipients/someone', 'PUT'],
+    ['/api/auth/register', 'POST'],
+  ])('leaves the real admin free to %s (%s)', async (path, method) => {
+    expect(outcome(await send(path, { role: ADMIN, method }))).toBe('allowed')
   })
 })

@@ -6,6 +6,7 @@ import { verifyToken, COOKIE_NAME } from '@/lib/jwt'
 // the Edge bundle either.
 import type { Role } from '@prisma/client'
 import { safeNextPath } from '@/lib/safe-next'
+import { DEMO_ADMIN_BLOCKED_PATHS, DEMO_ADMIN_REFUSAL, isDemoAdmin } from '@/lib/demo'
 
 // Paths that never require a token
 // /api/auth/register is deliberately absent: it lets the caller choose any
@@ -132,11 +133,11 @@ const ROLE_GUARDS: { path: string; roles: Role[]; methods?: string[] }[] = [
  * forms took for success (Week 12 Task 2). A link the browser opens itself —
  * a PDF or Excel download under /api — still gets the page it can show.
  */
-function refuse(req: NextRequest, status: 401 | 403): NextResponse {
+function refuse(req: NextRequest, status: 401 | 403, message?: string): NextResponse {
   const isApiCall = req.nextUrl.pathname.startsWith('/api/') && req.headers.get('sec-fetch-mode') !== 'navigate'
   if (isApiCall) {
     return NextResponse.json(
-      { error: status === 401 ? 'Your session has ended. Sign in again.' : 'Your role cannot do this.' },
+      { error: message ?? (status === 401 ? 'Your session has ended. Sign in again.' : 'Your role cannot do this.') },
       { status },
     )
   }
@@ -180,6 +181,13 @@ export async function middleware(req: NextRequest) {
     if (pathname.startsWith(guard.path) && !guard.roles.includes(payload.role as Role)) {
       return refuse(req, 403)
     }
+  }
+
+  // The public demo's Admin (lib/demo.ts): every admin page to look at, but no
+  // changes that reach the owner's Claude key, Resend account or user list.
+  if (isDemoAdmin(payload.email) && WRITE_METHODS.includes(req.method)
+      && DEMO_ADMIN_BLOCKED_PATHS.some(path => pathname.startsWith(path))) {
+    return refuse(req, 403, DEMO_ADMIN_REFUSAL)
   }
 
   // 4. Forward user identity to route handlers via headers

@@ -820,9 +820,17 @@ demo data, AWS deploy + CI/CD, then README / video / LinkedIn (they need the liv
         and record a fresh count"
       - four pages (Admin → Email, Admin → AI Settings, New conversion, New production order) no longer query the
         database during `next build`: `prisma:error` lines in the build went 10 → 0
-- [ ] AWS deploy (EC2, RDS, S3)
-- [~] CI/CD to main — CI runs typecheck, lint, build and (since 2026-11-28) unit + integration tests on every PR; deploy on merge comes with the deploy task
+- [~] Deploy — **2026-12-08** on **Azure's free account, not AWS** (`docs/2026-12-08-azure-deployment.md`,
+      `docs/deployment.md`): one B2ats v2 VM (Caddy + app + worker + Redis, Docker Compose), Azure Database for
+      PostgreSQL B1ms (firewall: the VM only, TLS), Azure Container Registry pulled with the VM's managed identity.
+      Live at https://kitchenerp-argee.taiwannorth.cloudapp.azure.com with a public demo login (five roles; Admin
+      private, then a view-only demo admin from 2026-12-09) and 90 days of history. `deploy/deploy.sh` deploys a commit or rolls back; a nightly `pg_dump` keeps
+      14 days. Fixed on the way: a fresh database could not take the history (Lechon was never in the seed).
+      No S3: nothing is stored as files. **2026-12-09:** the live login offers Admin too, as `demo-admin@kitchen.com`
+      (`docs/2026-12-09-demo-admin.md`): every admin page, but AI Settings and Email are view only and addresses are
+      masked; middleware refuses its Test connection, email and register calls. Live: deploy, then re-run the seed
+- [~] CI/CD to main — CI runs typecheck, lint, build and (since 2026-11-28) unit + integration tests on every PR. Deploy is one command, `deploy/deploy.sh` (2026-12-08), run by hand; deploy on merge from GitHub Actions is not done
 - [~] README + architecture diagram — **2026-11-30**, done before deploy (owner): pitch and highlights, a Mermaid
       architecture diagram, modules and roles, setup with seeded logins, tests, Docker, project structure. Screenshots
-      skipped (owner, 2026-11-30). Still to come after deploy: the live demo link and the Deployment section
+      skipped (owner, 2026-11-30). Live demo link and Deployment section added 2026-12-08
 - [ ] Demo video + LinkedIn post

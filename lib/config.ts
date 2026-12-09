@@ -53,6 +53,9 @@ export const config = {
   // onboarding sender works, and it delivers only to the Resend account's own
   // address.
   emailFrom:          process.env.EMAIL_FROM || 'KitchenERP <onboarding@resend.dev>',
+  // Optional: the public demo's password (prisma/seed-passwords.ts). When set,
+  // /login lists the demo accounts with it so visitors can try any role.
+  demoPassword:       process.env.DEMO_PASSWORD || null,
   nodeEnv:      process.env.NODE_ENV ?? 'development',
   isProd:       process.env.NODE_ENV === 'production',
   isDev:        process.env.NODE_ENV !== 'production',

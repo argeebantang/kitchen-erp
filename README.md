@@ -4,7 +4,7 @@
 
 Built for a Filipino lechon business. Central kitchens (commissaries) buy raw materials and cook. Outlets hold no raw materials: they order finished goods from any kitchen, sell them, and send unsold goods back to be converted (leftover Lechon becomes Lechon Paksiw) or written off.
 
-> **Live demo:** coming soon, with the deployment.
+> **Live demo:** https://kitchenerp-argee.taiwannorth.cloudapp.azure.com. The login page lists every demo role with its password, so you can sign in as Accounting, Production, a Branch Manager and so on, and see 90 days of history. KitchenAI is on, capped at $5 a month.
 > **Roadmap:** the 12-week plan is rendered in the app at `/roadmap` ([source](kitchenERP-sprint-v3.jsx)).
 
 ---
@@ -106,13 +106,14 @@ Sign in as any seeded user with the password `password123`:
 | Email | Role |
 |---|---|
 | `admin@kitchen.com` | Admin |
+| `demo-admin@kitchen.com` | Admin, the public demo's: AI Settings and Email are view only ([lib/demo.ts](lib/demo.ts)) |
 | `procurement@kitchen.com` | Procurement Manager |
 | `production@kitchen.com` | Production Manager |
 | `branch@kitchen.com` | Branch Manager |
 | `accounting@kitchen.com` | Accounting |
 | `viewer@kitchen.com` | Viewer |
 
-> These logins are for local development only. Never run the seed on a server anyone else can reach.
+> `password123` is the development default only. In production (`NODE_ENV=production`) the seed refuses to run without `DEMO_PASSWORD` and `SEED_ADMIN_PASSWORD`, and refuses `password123` for either ([prisma/seed-passwords.ts](prisma/seed-passwords.ts)).
 
 **Optional:**
 - **90 days of realistic history** across 3 kitchens and 3 outlets, which the AI features analyse: `npm run seed:history`. Remove it with `npm run seed:history -- --clean`.
@@ -155,7 +156,21 @@ The env file needs plain `KEY=value` lines without quotes. Inside a container, `
 
 ## Deployment
 
-Coming with the deployment task: a free-tier Azure VM, HTTPS, and a deploy from GitHub Actions on every merge to `main`. See [docs/deployment.md](docs/deployment.md).
+The demo runs on Azure's free account, at $0 a month:
+
+- **One VM** (B2ats v2, 1 GB RAM, Ubuntu 24.04, Taiwan North) runs Caddy (HTTPS with Let's Encrypt), the app, the worker and Redis with Docker Compose ([deploy/compose.yml](deploy/compose.yml)).
+- **Azure Database for PostgreSQL** (Flexible Server B1ms). Its firewall admits only the VM, and TLS is required.
+- **Azure Container Registry** holds the images. The VM pulls them with its **managed identity**, so no registry password is stored on it.
+- **A nightly `pg_dump`** keeps 14 days of backups on the VM ([deploy/backup.sh](deploy/backup.sh)).
+
+Deploying a commit is one command in WSL:
+
+```bash
+deploy/deploy.sh            # build this commit, push it, run the migrations, restart
+deploy/deploy.sh <tag>      # roll back to an image already in the registry
+```
+
+The full setup, the reasons for each choice, and the free-tier limits are in [docs/deployment.md](docs/deployment.md).
 
 ## Project structure
 
