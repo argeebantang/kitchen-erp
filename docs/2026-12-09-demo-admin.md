@@ -79,5 +79,13 @@ Settings and Email.
 
 The Roadmap (`/roadmap`, the 12-week build plan) was open to every signed-in role. It is now ADMIN only (owner,
 2026-12-09): the sidebar shows it to admins, and a `/roadmap` guard in `middleware.ts` sends any other role to
-`/unauthorized`. Both admins see it, the demo admin included. Test: as Admin the sidebar shows Roadmap; as Viewer it
-does not, and opening `/roadmap` goes to the unauthorized page.
+`/unauthorized`.
+
+**Then (same day, owner): not the demo admin either.** The Roadmap is the owner's alone. `DEMO_ADMIN_HIDDEN_PATHS`
+in `lib/demo.ts` lists pages the demo admin may not open at all; middleware sends it to `/unauthorized`. In the
+sidebar, the Roadmap link has `hiddenFromDemoAdmin: true`, and `Sidebar` (told `demoAdmin` by `AppShell`) leaves it
+out. Files: `lib/demo.ts`, `middleware.ts`, `lib/navigation.ts`, `components/dashboard/AppShell.tsx`,
+`components/dashboard/Sidebar.tsx`, `app/roadmap/page.tsx`, `tests/unit/middleware.test.ts` (+2).
+
+Test: as Admin the sidebar shows Roadmap and it opens. As Admin (demo) or Viewer there is no Roadmap link, and
+opening `/roadmap` goes to the unauthorized page.

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Sidebar } from '@/components/dashboard/Sidebar'
+import { isDemoAdmin } from '@/lib/demo'
 import { Topbar } from '@/components/dashboard/Topbar'
 import { OfflineBanner } from '@/components/pwa/OfflineBanner'
 
@@ -33,6 +34,7 @@ export function AppShell({ name, email, role, initialCollapsed, children }: Prop
       <Sidebar
         name={name}
         role={role}
+        demoAdmin={isDemoAdmin(email)}
         initialCollapsed={initialCollapsed}
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}

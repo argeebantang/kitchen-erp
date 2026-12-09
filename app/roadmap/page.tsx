@@ -18,7 +18,7 @@ import SprintPlan from '@/kitchenERP-sprint-v3'
  *
  * It is still behind auth: middleware requires a valid token on every path that
  * isn't in PUBLIC_PATHS, and since 2026-12-09 its /roadmap guard lets ADMIN
- * only (the demo admin included) read it.
+ * only read it, and not the public demo's Admin (lib/demo.ts).
  */
 export default function RoadmapPage() {
   return (
