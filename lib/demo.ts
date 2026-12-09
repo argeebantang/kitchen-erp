@@ -6,6 +6,7 @@
  * owner's Resend account). admin@kitchen.com stays the owner's, private.
  *
  * EDGE-SAFE: middleware.ts imports this, so no Prisma, bcrypt or Node APIs.
+ * The sidebar (a client component) imports it too.
  */
 
 export const DEMO_ADMIN_EMAIL = 'demo-admin@kitchen.com'
@@ -16,6 +17,13 @@ export const DEMO_ADMIN_EMAIL = 'demo-admin@kitchen.com'
  * admin could otherwise make itself a second, unrestricted admin.
  */
 export const DEMO_ADMIN_BLOCKED_PATHS = ['/api/ai/test', '/api/email', '/api/auth/register']
+
+/**
+ * Pages the demo admin may not open at all (2026-12-09, owner): the 12-week
+ * build plan is the owner's, not part of the product. Their sidebar links set
+ * `hiddenFromDemoAdmin` (lib/navigation.ts).
+ */
+export const DEMO_ADMIN_HIDDEN_PATHS = ['/roadmap']
 
 export const DEMO_ADMIN_REFUSAL = 'The demo admin can look at this page but not change it.'
 

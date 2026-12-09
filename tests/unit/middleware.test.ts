@@ -279,3 +279,14 @@ describe('the public demo admin (lib/demo.ts)', () => {
     expect(outcome(await send(path, { role: ADMIN, method }))).toBe('allowed')
   })
 })
+
+describe('the Roadmap is the owner admin\'s alone', () => {
+  it('sends the demo admin to /unauthorized', async () => {
+    const token = await signToken({ userId: 'user-demo-admin', email: DEMO_ADMIN_EMAIL, role: ADMIN })
+    expect(outcome(await send('/roadmap', { token }))).toBe('unauthorized')
+  })
+
+  it('lets any other admin in', async () => {
+    expect(outcome(await send('/roadmap', { role: ADMIN }))).toBe('allowed')
+  })
+})

@@ -30,6 +30,8 @@ export type NavItem = {
   href: string
   icon: React.ElementType
   roles: string[]   // empty = visible to all roles
+  /** Not shown to the public demo's Admin (lib/demo.ts); middleware blocks the page too. */
+  hiddenFromDemoAdmin?: boolean
   /** Extra words the sidebar search matches — document prefixes and what people call the page. */
   keywords?: string[]
 }
@@ -49,8 +51,9 @@ export const navigation: NavGroup[] = [
       { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: [] },
       // Week 11 Task 1: one queue for every document type, so it sits above the departments.
       { label: 'Approvals', href: '/procurement/approvals', icon: ClipboardCheck, roles: ['ADMIN', 'ACCOUNTING'], keywords: ['approve', 'inbox', 'pending'] },
-      // Admins only since 2026-12-09 (owner): the build plan, not part of the product.
-      { label: 'Roadmap',   href: '/roadmap',   icon: Map,             roles: ['ADMIN'] },
+      // Admins only since 2026-12-09 (owner): the build plan, not part of the
+      // product, so not the demo admin either.
+      { label: 'Roadmap',   href: '/roadmap',   icon: Map,             roles: ['ADMIN'], hiddenFromDemoAdmin: true },
     ],
   },
   {

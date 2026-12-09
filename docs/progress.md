@@ -828,7 +828,8 @@ demo data, AWS deploy + CI/CD, then README / video / LinkedIn (they need the liv
       14 days. Fixed on the way: a fresh database could not take the history (Lechon was never in the seed).
       No S3: nothing is stored as files. **2026-12-09:** the live login offers Admin too, as `demo-admin@kitchen.com`
       (`docs/2026-12-09-demo-admin.md`): every admin page, but AI Settings and Email are view only and addresses are
-      masked; middleware refuses its Test connection, email and register calls. Live: deploy, then re-run the seed
+      masked; middleware refuses its Test connection, email and register calls. Live: deploy, then re-run the seed.
+      Roadmap: admins only, and not the demo admin (owner, 2026-12-09)
 - [~] CI/CD to main — CI runs typecheck, lint, build and (since 2026-11-28) unit + integration tests on every PR. Deploy is one command, `deploy/deploy.sh` (2026-12-08), run by hand; deploy on merge from GitHub Actions is not done
 - [~] README + architecture diagram — **2026-11-30**, done before deploy (owner): pitch and highlights, a Mermaid
       architecture diagram, modules and roles, setup with seeded logins, tests, Docker, project structure. Screenshots

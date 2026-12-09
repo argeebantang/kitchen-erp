@@ -10,6 +10,8 @@ import { PendingSpinner } from '@/components/ui/PendingSpinner'
 type Props = {
   name: string
   role: string
+  /** The public demo's Admin (lib/demo.ts): links marked hiddenFromDemoAdmin are left out. */
+  demoAdmin: boolean
   /** From the cookie, read by the protected layout — so the first paint is already the right width. */
   initialCollapsed: boolean
   /** Open as a drawer over the page — only ever true below `md` (AppShell). */
@@ -25,7 +27,7 @@ function isTyping(target: EventTarget | null): boolean {
     && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 }
 
-export function Sidebar({ name, role, initialCollapsed, mobileOpen, onMobileClose }: Props) {
+export function Sidebar({ name, role, demoAdmin, initialCollapsed, mobileOpen, onMobileClose }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const [collapsed, setCollapsed] = useState(initialCollapsed)
@@ -46,6 +48,7 @@ export function Sidebar({ name, role, initialCollapsed, mobileOpen, onMobileClos
         group: group.group,
         items: group.items.filter(item => {
           if (item.roles.length > 0 && !item.roles.includes(role)) return false
+          if (demoAdmin && item.hiddenFromDemoAdmin) return false
           if (needle === '') return true
           const score = matchScore(item, group.group, needle)
           if (score !== null && (best === null || score < best.score)) best = { item, score }
@@ -54,7 +57,7 @@ export function Sidebar({ name, role, initialCollapsed, mobileOpen, onMobileClos
       }))
       .filter(group => group.items.length > 0)
     return { groups: visible, firstMatch: (best as { item: NavItem } | null)?.item }
-  }, [role, query])
+  }, [role, demoAdmin, query])
 
   function setCollapsedAndRemember(next: boolean) {
     setCollapsed(next)
