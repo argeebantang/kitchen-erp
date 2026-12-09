@@ -120,6 +120,7 @@ const ACCESS: [string, string, Role[]][] = [
   // Admin and accounts
   ['POST',   '/api/auth/register',                      [ADMIN]],
   ['GET',    '/admin/users',                            [ADMIN]],
+  ['GET',    '/roadmap',                                [ADMIN]],
   ['POST',   '/api/email/test',                         [ADMIN]],
 
   // AI: the test button spends real money; the assistant reads across branches.

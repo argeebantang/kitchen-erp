@@ -74,3 +74,10 @@ Admin → Users (`/admin/users`) was in the sidebar since the first sidebar comm
 404. The link is removed from `lib/navigation.ts` until a Users page is built (owner, 2026-12-09). Users are still
 added only by the seed or `POST /api/auth/register`. Test: sign in as Admin; the Admin group shows Master Data, AI
 Settings and Email.
+
+## Also: Roadmap for admins only
+
+The Roadmap (`/roadmap`, the 12-week build plan) was open to every signed-in role. It is now ADMIN only (owner,
+2026-12-09): the sidebar shows it to admins, and a `/roadmap` guard in `middleware.ts` sends any other role to
+`/unauthorized`. Both admins see it, the demo admin included. Test: as Admin the sidebar shows Roadmap; as Viewer it
+does not, and opening `/roadmap` goes to the unauthorized page.

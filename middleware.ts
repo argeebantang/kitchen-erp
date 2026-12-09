@@ -109,6 +109,8 @@ const ROLE_GUARDS: { path: string; roles: Role[]; methods?: string[] }[] = [
   // Week 8 Task 6 (C2): management's view of cost and loss.
   { path: '/costing',                  roles: ['ADMIN', 'ACCOUNTING', 'PRODUCTION_MANAGER', 'VIEWER'] },
   { path: '/admin',                 roles: ['ADMIN'] },
+  // The 12-week build plan (2026-12-09, owner): admins only, the demo admin included.
+  { path: '/roadmap',               roles: ['ADMIN'] },
   // Week 11 Task 4: the roles with at least one report; which report each
   // may open is checked in ReportService (REPORTS[key].roles).
   { path: '/reports',               roles: ['ADMIN', 'ACCOUNTING', 'VIEWER', 'PRODUCTION_MANAGER', 'PROCUREMENT_MANAGER', 'BRANCH_MANAGER'] },
