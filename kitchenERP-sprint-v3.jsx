@@ -268,6 +268,7 @@ const plan = {
             { t: "New purchase request screen redesigned (owner request, 2026-12-10): grouped material picker, price and kitchen stock vs reorder point on each line, phone-friendly lines, opens the draft after saving", done: true },
             { t: "Draft purchase order screen redesigned (owner request, 2026-12-10): compare suppliers' totals, quoted items and delivery times before choosing; live re-pricing; submit in one step", done: true },
             { t: "Production order form in the same two-column layout (owner request, 2026-12-10): ingredients and shortages first, summary with planned output and stock status beside them", done: true },
+            { t: "Record a Conversion in the same two-column layout (owner request, 2026-12-10): what it moves first, summary with yield, source check, cost and Submit beside it", done: true },
             { t: "PWA setup: installable on mobile with offline indicator — K icon, full screen, offline page and banner (2026-11-24)", done: true },
             { t: "Realistic seed data: 3 branches, 30 days of production history, real item names and prices",
               partial: "Pulled forward to Week 10 Task 1: npm run seed:history generates 90 days at 3 kitchens and 3 outlets (purchasing, production, outlet orders, deliveries, sales, waste). Item names and prices are the seed's; tune the volumes for the demo here." },

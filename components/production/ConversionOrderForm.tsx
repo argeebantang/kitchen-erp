@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Field, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/form'
-import { trimDecimal } from '@/lib/format'
+import { formatPeso, formatQuantity, trimDecimal } from '@/lib/format'
 // Type-only, so nothing from the service (or Prisma behind it) is bundled into
 // the browser.
 import type { ConversionPreviewDto, ConversionRecipeDto } from '@/services/conversion-order.service'
@@ -142,9 +142,19 @@ export function ConversionOrderForm({ recipes, branches, initial }: Props) {
     }
   }
 
+  // The answer to the current inputs, for the summary (null while one loads).
+  const effect = preview !== null && preview.query === query && 'data' in preview ? preview.data.effect : null
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+    // Same frame as the purchase and production forms (2026-12-10): from xl
+    // what the conversion moves takes the wide left column; the details and a
+    // summary with Submit sit on the right. Narrower, the DOM order: details,
+    // effect, summary.
+    <form
+      onSubmit={handleSubmit}
+      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr]"
+    >
+      <section className="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2 xl:col-start-2 xl:row-start-1 xl:grid-cols-1">
         <Field label="Conversion recipe" required>
           <select value={values.bomId} onChange={event => update({ bomId: event.target.value })} className={inputClass}>
             <option value="">Choose what was made…</option>
@@ -170,47 +180,53 @@ export function ConversionOrderForm({ recipes, branches, initial }: Props) {
           </select>
         </Field>
 
-        <Field label={`${recipe?.sourceName ?? 'Source'} used${recipe ? ` (${recipe.sourceUnitAbbreviation})` : ''}`} required>
-          <input
-            type="text"
-            inputMode="decimal"
-            value={values.sourceQty}
-            onChange={event => update({ sourceQty: event.target.value })}
-            placeholder={recipe ? `e.g. ${trimDecimal(recipe.sourceQuantity)}` : 'Choose a recipe first'}
-            className={inputClass}
-          />
-        </Field>
+        {/* Used and made side by side: they are read together (in → out). */}
+        <div className="grid grid-cols-2 gap-3 sm:col-span-2 xl:col-span-1">
+          <Field label={`${recipe?.sourceName ?? 'Source'} used${recipe ? ` (${recipe.sourceUnitAbbreviation})` : ''}`} required>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={values.sourceQty}
+              onChange={event => update({ sourceQty: event.target.value })}
+              placeholder={recipe ? `e.g. ${trimDecimal(recipe.sourceQuantity)}` : '—'}
+              className={`${inputClass} tabular-nums`}
+            />
+          </Field>
+          <Field label={`${recipe?.finishedGoodName ?? 'Output'} made${recipe ? ` (${recipe.unitAbbreviation})` : ''}`} required>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={values.outputQty}
+              onChange={event => update({ outputQty: event.target.value })}
+              placeholder={recipe ? 'As weighed' : '—'}
+              className={`${inputClass} tabular-nums`}
+            />
+          </Field>
+        </div>
 
-        <Field label={`${recipe?.finishedGoodName ?? 'Output'} made${recipe ? ` (${recipe.unitAbbreviation})` : ''}`} required>
-          <input
-            type="text"
-            inputMode="decimal"
-            value={values.outputQty}
-            onChange={event => update({ outputQty: event.target.value })}
-            placeholder={recipe ? 'What you actually weighed' : 'Choose a recipe first'}
-            className={inputClass}
-          />
-        </Field>
-      </div>
+        <div className="sm:col-span-2 xl:col-span-1">
+          <Field label="Notes">
+            <textarea
+              rows={2}
+              value={values.notes}
+              onChange={event => update({ notes: event.target.value })}
+              placeholder="Why it was converted, anything accounting should know…"
+              className={inputClass}
+            />
+          </Field>
+        </div>
+      </section>
 
-      <Field label="Notes">
-        <textarea
-          rows={2}
-          value={values.notes}
-          onChange={event => update({ notes: event.target.value })}
-          placeholder="Why it was converted, anything accounting should know…"
-          className={inputClass}
-        />
-      </Field>
-
-      <section>
+      <section className="xl:col-start-1 xl:row-span-2 xl:row-start-1">
         <h2 className="mb-1 text-lg font-semibold text-gray-800">What this conversion moves</h2>
         <p className="mb-3 text-sm text-gray-400">
           Nothing moves until accounting approves it; this is what approving now would do.
           {previewLoading && preview !== null && ' Updating…'}
         </p>
         {query === null ? (
-          <p className="text-sm text-gray-400">Choose a recipe and branch to see what is on hand.</p>
+          <p className="rounded-xl border border-dashed border-gray-200 bg-white px-4 py-8 text-center text-sm text-gray-400">
+            Choose a recipe and kitchen to see what is on hand.
+          </p>
         ) : preview === null ? (
           <p className="text-sm text-gray-400">Calculating…</p>
         ) : 'error' in preview ? (
@@ -227,25 +243,58 @@ export function ConversionOrderForm({ recipes, branches, initial }: Props) {
         )}
       </section>
 
-      {fieldErrors.length > 0 && (
-        <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          {fieldErrors.map(message => <li key={message}>{message}</li>)}
-        </ul>
-      )}
-      {error && (
-        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      )}
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={incomplete || fieldErrors.length > 0 || notEnough || submitting}
-          className={primaryButtonClass}
-        >
-          {submitting ? 'Submitting…' : 'Submit for approval'}
-        </button>
-        <Link href="/production/conversions" className={secondaryButtonClass}>Cancel</Link>
-        <span className="text-xs text-gray-400">Submitting sends it to accounting — there is no draft.</span>
-      </div>
+      <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 xl:sticky xl:top-4 xl:col-start-2 xl:row-start-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-sm text-gray-500">
+            Made
+            {effect?.output.expected && effect.output.percentOfExpected && (
+              <span className="block text-xs text-gray-400">
+                {effect.output.percentOfExpected}% of the {formatQuantity(effect.output.expected)} {effect.output.unitAbbreviation} expected
+              </span>
+            )}
+          </span>
+          <span className="text-xl font-semibold tabular-nums text-gray-800">
+            {recipe && positive(values.outputQty)
+              ? <>{trimDecimal(values.outputQty)} {recipe.unitAbbreviation}</>
+              : <span className="text-gray-300">—</span>}
+          </span>
+        </div>
+
+        {effect && effect.source.enough !== null && (
+          <p className={`text-xs ${effect.source.enough ? 'text-emerald-700' : 'text-red-700'}`}>
+            {effect.source.enough
+              ? `${effect.source.finishedGoodName}: enough at ${effect.branchName} (${formatQuantity(effect.source.available)} ${effect.source.unitAbbreviation} available).`
+              : `Not enough ${effect.source.finishedGoodName} at ${effect.branchName}: ${formatQuantity(effect.source.available)} ${effect.source.unitAbbreviation} available. It cannot be submitted.`}
+          </p>
+        )}
+        {effect?.cost?.total && (
+          <p className="text-xs text-gray-500">
+            Cost {formatPeso(effect.cost.total)}
+            {effect.cost.perUnit && <> · {formatPeso(effect.cost.perUnit)} per {effect.output.unitAbbreviation}</>}
+          </p>
+        )}
+
+        {fieldErrors.length > 0 && (
+          <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {fieldErrors.map(message => <li key={message}>{message}</li>)}
+          </ul>
+        )}
+        {error && (
+          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        )}
+
+        <div className="grid grid-cols-[1fr_auto] gap-3 xl:grid-cols-1">
+          <button
+            type="submit"
+            disabled={incomplete || fieldErrors.length > 0 || notEnough || submitting}
+            className={primaryButtonClass}
+          >
+            {submitting ? 'Submitting…' : 'Submit for approval'}
+          </button>
+          <Link href="/production/conversions" className={`${secondaryButtonClass} text-center`}>Cancel</Link>
+        </div>
+        <p className="text-xs text-gray-400">Submitting sends it to accounting — there is no draft.</p>
+      </section>
     </form>
   )
 }

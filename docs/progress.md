@@ -831,6 +831,8 @@ demo data, AWS deploy + CI/CD, then README / video / LinkedIn (they need the liv
 - [x] Production order form, same layout — **2026-12-10**, owner request (`docs/2026-12-10-production-order-form.md`):
       new and edit; ingredients and shortage on the wide left, details and a summary (planned output, stock status,
       Save) on the right; batch weight and batches side by side
+- [x] Record a Conversion, same layout — **2026-12-10**, owner request (`docs/2026-12-10-conversion-form.md`): what it
+      moves on the wide left; details and a summary (made vs expected, source enough or not, cost, Submit) on the right
 - [x] Two small fixes — **2026-11-30** (`docs/2026-11-30-race-message-and-build-noise.md`), found during the testing work:
       - two approvers on one receiving report at once: the second is now told a colleague decided it, not "reject it
         and record a fresh count"
