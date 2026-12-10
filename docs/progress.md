@@ -828,6 +828,9 @@ demo data, AWS deploy + CI/CD, then README / video / LinkedIn (they need the liv
       supplier cards with each supplier's total for the lines, items they quote and delivery time, lowest first;
       lines re-priced live before saving; Submit saves first (no more Save-then-Submit); lead-time date shortcut;
       same two-column frame as the new PR. Accounting gets the read-only view instead of a form it could not save
+- [x] Production order form, same layout — **2026-12-10**, owner request (`docs/2026-12-10-production-order-form.md`):
+      new and edit; ingredients and shortage on the wide left, details and a summary (planned output, stock status,
+      Save) on the right; batch weight and batches side by side
 - [x] Two small fixes — **2026-11-30** (`docs/2026-11-30-race-message-and-build-noise.md`), found during the testing work:
       - two approvers on one receiving report at once: the second is now told a colleague decided it, not "reject it
         and record a fresh count"
