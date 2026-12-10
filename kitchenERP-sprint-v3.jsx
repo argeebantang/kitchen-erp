@@ -266,6 +266,7 @@ const plan = {
             { t: "QR transfer labels and phone receiving (owner request, 2026-11-24): print a QR label for the box; Receive screen with camera scan, search by number and phone-sized count form; sign-in returns to the scanned transfer; on a computer a note says the page is made for a phone (2026-12-10)", done: true },
             { t: "Required fields marked (owner request, 2026-12-10): a red * on every field the server needs, and on notes that turn required (reason Other, a short delivery)", done: true },
             { t: "New purchase request screen redesigned (owner request, 2026-12-10): grouped material picker, price and kitchen stock vs reorder point on each line, phone-friendly lines, opens the draft after saving", done: true },
+            { t: "Draft purchase order screen redesigned (owner request, 2026-12-10): compare suppliers' totals, quoted items and delivery times before choosing; live re-pricing; submit in one step", done: true },
             { t: "PWA setup: installable on mobile with offline indicator — K icon, full screen, offline page and banner (2026-11-24)", done: true },
             { t: "Realistic seed data: 3 branches, 30 days of production history, real item names and prices",
               partial: "Pulled forward to Week 10 Task 1: npm run seed:history generates 90 days at 3 kitchens and 3 outlets (purchasing, production, outlet orders, deliveries, sales, waste). Item names and prices are the seed's; tune the volumes for the demo here." },

@@ -8,7 +8,7 @@ import { PurchaseOrderService } from '@/services/purchase-order.service'
 import { StatusBadge } from '@/components/procurement/StatusBadge'
 import { VarianceBadge } from '@/components/procurement/VarianceChips'
 import { formatPeso, trimDecimal } from '@/lib/format'
-import { SupplierRepository } from '@/repositories/supplier.repository'
+import { todayIsoDate } from '@/lib/dates'
 import { PurchaseOrderForm } from '@/components/procurement/PurchaseOrderForm'
 import { DecisionHistory } from '@/components/procurement/DecisionHistory'
 import { ReceivingReportService } from '@/services/receiving-report.service'
@@ -35,7 +35,9 @@ export default async function PurchaseOrderDetailPage({ params }: PageProps) {
   const canDownload   = po.status === 'APPROVED' || po.status === 'SENT'
   const isProcurement = session.role === 'PROCUREMENT_MANAGER' || session.role === 'ADMIN'
   const isApprover    = session.role === 'ACCOUNTING' || session.role === 'ADMIN'
-  const suppliers = isDraft ? await SupplierRepository.findAllActive() : []
+  // Procurement edits a draft; anyone else (accounting) reads it like any other order.
+  const editing = isDraft && isProcurement
+  const quotes  = editing ? await PurchaseOrderService.supplierQuotes(po) : []
   const isOwnSubmission = po.submittedById !== null && po.submittedById === session.userId
   // Same roles middleware lets onto /procurement/receiving.
   const canReceive = isProcurement && (po.status === 'SENT' || po.status === 'PARTIALLY_RECEIVED')
@@ -96,21 +98,29 @@ export default async function PurchaseOrderDetailPage({ params }: PageProps) {
         </p>
       </div>
 
-      {/* The supplier block is the whole point of this screen while a PO is a
-          draft: until it is filled in, the order cannot be sent to anyone. */}
-      {isDraft ? (
-        <PurchaseOrderForm
-          purchaseOrderId={po.id}
-          suppliers={suppliers}
-          currentSupplierId={po.supplierId}
-          currentExpectedDelivery={po.expectedDelivery?.slice(0, 10) ?? ''}
-          currentNotes={po.notes ?? ''}
-        />
+      {/* While a draft, choosing the supplier is the whole point of this
+          screen: until it is chosen, the order cannot be sent to anyone. The
+          editor carries its own lines, total and buttons (2026-12-10). */}
+      {editing ? (
+        <>
+          <DecisionHistory decisions={po.decisions} />
+          <PurchaseOrderForm
+            purchaseOrderId={po.id}
+            lines={po.lines}
+            quotes={quotes}
+            savedTotal={po.totalAmount}
+            today={todayIsoDate()}
+            currentSupplierId={po.supplierId}
+            currentExpectedDelivery={po.expectedDelivery?.slice(0, 10) ?? ''}
+            currentNotes={po.notes ?? ''}
+          />
+        </>
       ) : (
+      <>
         <div className="mb-6 rounded-xl border border-gray-200 bg-white p-4">
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">Supplier</p>
           <div className="space-y-0.5 text-sm">
-            <p className="font-medium text-gray-800">{po.supplierName}</p>
+            <p className="font-medium text-gray-800">{po.supplierName ?? <span className="font-normal text-gray-400">Not chosen yet</span>}</p>
             {po.supplierEmail && <p className="text-gray-500">{po.supplierEmail}</p>}
             {po.supplierPhone && <p className="text-gray-500">{po.supplierPhone}</p>}
             {po.supplierAddress && <p className="text-gray-500">{po.supplierAddress}</p>}
@@ -120,15 +130,6 @@ export default async function PurchaseOrderDetailPage({ params }: PageProps) {
             <span className="text-gray-700">{po.expectedDelivery?.slice(0, 10) ?? 'not set'}</span>
           </p>
         </div>
-      )}
-
-      {isDraft && isProcurement && (
-         <PurchaseOrderActions
-          mode="submit"
-          purchaseOrderId={po.id}
-          blockedReason={po.supplierId === null ? 'Choose a supplier and save before submitting.' : null}
-        />
-      )}
       {isPending && isApprover && !isOwnSubmission && (
         <ApprovalActions referenceType="PurchaseOrder" referenceId={po.id} />
       )}
@@ -214,6 +215,8 @@ export default async function PurchaseOrderDetailPage({ params }: PageProps) {
           </tfoot>
         </table>
       </div>
+      </>
+      )}
     </div>
   )
 }
