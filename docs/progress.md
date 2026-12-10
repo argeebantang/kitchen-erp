@@ -760,6 +760,8 @@ demo data, AWS deploy + CI/CD, then README / video / LinkedIn (they need the liv
       - fixed on the way: every `EmptyState` button on a server page had a broken class; "for STR-…" on transfer rows;
         no word hyphenation in PDFs
       - supplier receiving unchanged (owner); next: lot labels and a scan-while-packing check
+      - **2026-12-10:** a note on the Receive page, shown on tablet and computer screens only, says the page is
+        made for a phone (counted at the door), so the narrow column is on purpose
 - [x] PWA setup — **2026-11-24** (`docs/2026-11-24-pwa.md`):
       - installable from Chrome or Add to Home Screen: an orange K icon; opens full screen at the dashboard; a Receive
         shortcut

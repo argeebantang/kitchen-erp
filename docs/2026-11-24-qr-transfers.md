@@ -143,6 +143,16 @@ The camera needs https, and a phone cannot reach `localhost` inside WSL. Use a C
 
 While the tunnel runs, **anyone with the link can reach the dev app**, including its quick-login buttons.
 
+## Addendum 2026-12-10: why the Receive page looks like a phone
+
+- **What:** a sky-blue note under the Receive heading: the page is made for a phone, deliveries are counted at the
+  door, so it keeps to one narrow column with large buttons and a camera scanner; on a computer it stays narrow on
+  purpose.
+- **Why:** on a computer the page's single narrow column looked unfinished next to the full-width pages.
+- **Where:** `app/(protected)/inventory/receive/page.tsx` only. Shown from the `md` breakpoint (768px) up; hidden on a
+  phone, where the layout needs no explaining. No database, API or configuration change.
+- **Check:** open Inventory → Receive on a computer: the note shows. DevTools → iPhone SE: it is gone.
+
 ## Risks and follow-ups
 
 - **`NEXT_PUBLIC_APP_URL` is printed on paper.** If the address changes after deploy, labels already on boxes point
