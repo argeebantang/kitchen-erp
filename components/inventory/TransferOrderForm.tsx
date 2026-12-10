@@ -194,12 +194,12 @@ export function TransferOrderForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={isReturn ? 'From (outlet)' : 'From (commissary)'}>
+        <Field label={isReturn ? 'From (outlet)' : 'From (commissary)'} required>
           <select value={fromBranchId} onChange={event => changeFrom(event.target.value)} className={inputClass}>
             {fromBranches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
           </select>
         </Field>
-        <Field label={isReturn ? 'To (kitchen)' : 'To'}>
+        <Field label={isReturn ? 'To (kitchen)' : 'To'} required>
           <select value={toBranchId} onChange={event => setTo(event.target.value)} className={inputClass}>
             <option value="">{isReturn ? 'Choose the kitchen…' : 'Choose the receiving branch…'}</option>
             {destinations.map(branch => (

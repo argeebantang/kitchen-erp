@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { PackageCheck, SearchX, Store } from 'lucide-react'
+import { PackageCheck, SearchX, Smartphone, Store } from 'lucide-react'
 import { getSession } from '@/lib/session'
 import { formatDateTime } from '@/lib/dates'
 import { formatQuantity } from '@/lib/format'
@@ -47,6 +47,15 @@ export default async function ReceivePage({ searchParams }: PageProps) {
           Transfers {scopeText}, oldest first. Open one to count what arrived.
         </p>
       </div>
+
+      {/* Only on wider screens: on a phone the layout needs no explaining. */}
+      <p className="mb-4 hidden items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800 md:flex">
+        <Smartphone size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>
+          This page is made for a phone. Deliveries are counted at the door, so it keeps to one narrow column with
+          large buttons and a camera scanner for the transfer label. On a computer it stays narrow on purpose.
+        </span>
+      </p>
 
       {managesNoBranch ? (
         <EmptyState icon={Store} title="You don't manage a branch yet">

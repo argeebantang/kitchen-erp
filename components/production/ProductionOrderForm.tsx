@@ -174,10 +174,20 @@ export function ProductionOrderForm({ productionOrderId, goods, branches, today,
     }
   }
 
+  const ready      = preview !== null && 'data' in preview ? preview.data : null
+  const shortCount = ready ? ready.lines.filter(line => line.stock && !line.stock.enough).length : 0
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Finished good">
+    // Same frame as the purchase request and order (2026-12-10): from xl the
+    // materials the run needs take the wide left column, the order's details
+    // and a summary with Save sit on the right. Narrower, the DOM order:
+    // details, materials, summary.
+    <form
+      onSubmit={handleSubmit}
+      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr]"
+    >
+      <section className="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2 xl:col-start-2 xl:row-start-1 xl:grid-cols-1">
+        <Field label="Finished good" required>
           <select
             value={values.finishedGoodId}
             onChange={event => chooseGood(event.target.value)}
@@ -197,7 +207,7 @@ export function ProductionOrderForm({ productionOrderId, goods, branches, today,
           )}
         </Field>
 
-        <Field label="Kitchen">
+        <Field label="Kitchen" required>
           <select value={values.branchId} onChange={event => update({ branchId: event.target.value })} className={inputClass}>
             {branches.map(branch => (
               <option key={branch.id} value={branch.id}>{branch.name}</option>
@@ -205,30 +215,7 @@ export function ProductionOrderForm({ productionOrderId, goods, branches, today,
           </select>
         </Field>
 
-        <Field label={`Batch weight${good ? ` (${good.unitAbbreviation})` : ''}`}>
-          <input
-            type="text"
-            inputMode="decimal"
-            value={values.batchWeight}
-            onChange={event => update({ batchWeight: event.target.value })}
-            placeholder={good ? trimDecimal(good.batchSize) : 'Choose a finished good first'}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field label="Number of batches">
-          <input
-            type="number"
-            min={1}
-            max={maxBatchCount}
-            step={1}
-            value={values.batchCount}
-            onChange={event => update({ batchCount: event.target.value })}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field label="Production date">
+        <Field label="Production date" required>
           <input
             type="date"
             min={today}
@@ -238,30 +225,50 @@ export function ProductionOrderForm({ productionOrderId, goods, branches, today,
           />
         </Field>
 
-        <Field label="Planned output">
-          <p className="py-2 text-sm font-medium text-gray-800">
-            {good && total !== null
-              ? <>{values.batchWeight} {good.unitAbbreviation} × {values.batchCount} = {total} {good.unitAbbreviation}</>
-              : <span className="text-gray-300">—</span>}
-          </p>
-        </Field>
-      </div>
+        {/* Weight and count side by side: they are read together (weight × count). */}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={`Batch weight${good ? ` (${good.unitAbbreviation})` : ''}`} required>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={values.batchWeight}
+              onChange={event => update({ batchWeight: event.target.value })}
+              placeholder={good ? trimDecimal(good.batchSize) : '—'}
+              className={`${inputClass} tabular-nums`}
+            />
+          </Field>
+          <Field label="Batches" required>
+            <input
+              type="number"
+              min={1}
+              max={maxBatchCount}
+              step={1}
+              value={values.batchCount}
+              onChange={event => update({ batchCount: event.target.value })}
+              className={`${inputClass} tabular-nums`}
+            />
+          </Field>
+        </div>
 
-      <Field label="Notes">
-        <textarea
-          rows={2}
-          value={values.notes}
-          onChange={event => update({ notes: event.target.value })}
-          placeholder="Who it is for, special instructions…"
-          className={inputClass}
-        />
-      </Field>
+        <div className="sm:col-span-2 xl:col-span-1">
+          <Field label="Notes">
+            <textarea
+              rows={2}
+              value={values.notes}
+              onChange={event => update({ notes: event.target.value })}
+              placeholder="Who it is for, special instructions…"
+              className={inputClass}
+            />
+          </Field>
+        </div>
+      </section>
 
-      <section>
+      <section className="xl:col-start-1 xl:row-span-2 xl:row-start-1">
         <h2 className="mb-1 text-lg font-semibold text-gray-800">Materials required</h2>
         {query === null ? (
-          <p className="text-sm text-gray-400">
-            Choose a finished good, batch weight and number of batches to see what the run needs.
+          <p className="rounded-xl border border-dashed border-gray-200 bg-white px-4 py-8 text-center text-sm text-gray-400">
+            Choose a finished good, batch weight and number of batches to see what the run needs and whether the
+            kitchen has it.
           </p>
         ) : preview === null ? (
           <p className="text-sm text-gray-400">Calculating…</p>
@@ -292,29 +299,53 @@ export function ProductionOrderForm({ productionOrderId, goods, branches, today,
         )}
       </section>
 
-      {fieldErrors.length > 0 && (
-        <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          {fieldErrors.map(message => <li key={message}>{message}</li>)}
-        </ul>
-      )}
-      {error && (
-        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      )}
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={incomplete || fieldErrors.length > 0 || submitting}
-          className={primaryButtonClass}
-        >
-          {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Save draft'}
-        </button>
-        <Link
-          href={isEdit ? `/production/orders/${productionOrderId}` : '/production/orders'}
-          className={secondaryButtonClass}
-        >
-          Cancel
-        </Link>
-      </div>
+      <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 xl:sticky xl:top-4 xl:col-start-2 xl:row-start-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-sm text-gray-500">
+            Planned output
+            {good && total !== null && (
+              <span className="block text-xs text-gray-400">
+                {values.batchWeight} {good.unitAbbreviation} × {values.batchCount} {values.batchCount === '1' ? 'batch' : 'batches'}
+              </span>
+            )}
+          </span>
+          <span className="text-xl font-semibold tabular-nums text-gray-800">
+            {good && total !== null ? <>{total} {good.unitAbbreviation}</> : <span className="text-gray-300">—</span>}
+          </span>
+        </div>
+        {ready && (
+          <p className={`text-xs ${shortCount > 0 ? 'text-red-700' : 'text-emerald-700'}`}>
+            {shortCount > 0
+              ? `Short on ${shortCount} of ${ready.lines.length} ingredients at ${ready.branchName}. It can still be saved; the approver sees the shortage.`
+              : `Everything is in stock at ${ready.branchName}.`}
+          </p>
+        )}
+
+        {fieldErrors.length > 0 && (
+          <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {fieldErrors.map(message => <li key={message}>{message}</li>)}
+          </ul>
+        )}
+        {error && (
+          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        )}
+
+        <div className="grid grid-cols-[1fr_auto] gap-3 xl:grid-cols-1">
+          <button
+            type="submit"
+            disabled={incomplete || fieldErrors.length > 0 || submitting}
+            className={primaryButtonClass}
+          >
+            {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Save draft'}
+          </button>
+          <Link
+            href={isEdit ? `/production/orders/${productionOrderId}` : '/production/orders'}
+            className={`${secondaryButtonClass} text-center`}
+          >
+            Cancel
+          </Link>
+        </div>
+      </section>
     </form>
   )
 }

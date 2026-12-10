@@ -72,7 +72,7 @@ export function CancelProductionOrder({ productionOrderId, orderNumber }: { prod
             <p className="text-sm text-gray-500">
               The order stops here and cannot be reopened. Anything it had committed is freed for other runs.
             </p>
-            <Field label="Reason">
+            <Field label="Reason" required>
               <textarea
                 rows={3}
                 value={reason}

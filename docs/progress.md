@@ -760,6 +760,8 @@ demo data, AWS deploy + CI/CD, then README / video / LinkedIn (they need the liv
       - fixed on the way: every `EmptyState` button on a server page had a broken class; "for STR-…" on transfer rows;
         no word hyphenation in PDFs
       - supplier receiving unchanged (owner); next: lot labels and a scan-while-packing check
+      - **2026-12-10:** a note on the Receive page, shown on tablet and computer screens only, says the page is
+        made for a phone (counted at the door), so the narrow column is on purpose
 - [x] PWA setup — **2026-11-24** (`docs/2026-11-24-pwa.md`):
       - installable from Chrome or Add to Home Screen: an orange K icon; opens full screen at the dashboard; a Receive
         shortcut
@@ -815,6 +817,22 @@ demo data, AWS deploy + CI/CD, then README / video / LinkedIn (they need the liv
         all 40 migrations applied, 253/253 pass. For it to block merges, require the `test` check on `main` in GitHub
         (Settings → Branches)
       - Later: Playwright smoke tests against the deployed app
+- [x] Required fields marked — **2026-12-10**, owner request (`docs/2026-12-10-required-field-marks.md`): a red *
+      after the label of every field the API refuses empty, on 18 forms; notes that turn required (write-off or short
+      delivery with reason Other) get it only then. Read aloud as "required"
+- [x] New purchase request screen redesigned — **2026-12-10**, owner request (`docs/2026-12-10-purchase-request-form.md`):
+      full width: materials on the left, details and a summary with Save on the right (xl); one row per line with price and on hand columns, a card per line on a phone, picker grouped by category with
+      materials already added greyed out, price and the kitchen's on-hand vs reorder point under each line, quantity
+      checked as you type, total that flags unpriced lines; Save opens the new draft instead of the list
+- [x] Draft purchase order screen redesigned — **2026-12-10**, owner request (`docs/2026-12-10-purchase-order-draft.md`):
+      supplier cards with each supplier's total for the lines, items they quote and delivery time, lowest first;
+      lines re-priced live before saving; Submit saves first (no more Save-then-Submit); lead-time date shortcut;
+      same two-column frame as the new PR. Accounting gets the read-only view instead of a form it could not save
+- [x] Production order form, same layout — **2026-12-10**, owner request (`docs/2026-12-10-production-order-form.md`):
+      new and edit; ingredients and shortage on the wide left, details and a summary (planned output, stock status,
+      Save) on the right; batch weight and batches side by side
+- [x] Record a Conversion, same layout — **2026-12-10**, owner request (`docs/2026-12-10-conversion-form.md`): what it
+      moves on the wide left; details and a summary (made vs expected, source enough or not, cost, Submit) on the right
 - [x] Two small fixes — **2026-11-30** (`docs/2026-11-30-race-message-and-build-noise.md`), found during the testing work:
       - two approvers on one receiving report at once: the second is now told a colleague decided it, not "reject it
         and record a fresh count"

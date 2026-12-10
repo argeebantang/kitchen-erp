@@ -94,12 +94,12 @@ export function OutletSaleForm({ outlets, today, yesterday, initialBranchId }: P
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Outlet">
+        <Field label="Outlet" required>
           <select value={branchId} onChange={event => changeOutlet(event.target.value)} className={inputClass}>
             {outlets.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
         </Field>
-        <Field label="Sold on">
+        <Field label="Sold on" required>
           <select value={soldOn} onChange={event => setSoldOn(event.target.value)} className={inputClass}>
             <option value={today}>Today ({today}){outlet.recordedDays.includes(today) ? ' — recorded' : ''}</option>
             <option value={yesterday}>Yesterday ({yesterday}){outlet.recordedDays.includes(yesterday) ? ' — recorded' : ''}</option>

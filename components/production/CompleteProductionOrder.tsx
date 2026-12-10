@@ -117,7 +117,7 @@ export function CompleteProductionOrder({
             <p className="text-sm text-gray-500">
               Weigh the finished {finishedGoodName} and enter the total. Planned: <span className="font-medium text-gray-700">{planned} {unitAbbreviation}</span>.
             </p>
-            <Field label={`Actual yield (${unitAbbreviation})`}>
+            <Field label={`Actual yield (${unitAbbreviation})`} required>
               <input
                 type="text"
                 inputMode="decimal"

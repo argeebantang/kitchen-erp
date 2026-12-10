@@ -8,6 +8,7 @@ import {
 import { ItemPriceRepository } from '@/repositories/item-price.repository'
 import { SupplierRepository } from '@/repositories/supplier.repository'
 import { ApprovalRepository } from '@/repositories/approval.repository'
+import { SupplierService, type LeadTimeSource } from '@/services/supplier.service'
 import type { ApprovalDto } from '@/services/purchase-request.service'
 import { getNotificationQueue, PO_DECIDED, PO_SUBMITTED, type PurchaseOrderJob } from '@/lib/queue'
 // Pages read the sortable columns from the service, never from a repository.
@@ -62,6 +63,23 @@ export type PurchaseOrderSummaryDto = {
   /** When (Week 11 Task 1); null while a draft and on older orders. */
   submittedAt: string | null
   createdAt: string
+}
+
+/**
+ * What one supplier would charge for a draft's lines (2026-12-10), so
+ * procurement can compare before choosing. Priced exactly as updateDraft
+ * re-prices on Save, so the preview is what Save stores.
+ */
+export type SupplierQuoteDto = {
+  supplierId: string
+  supplierName: string
+  /** Null when only the default is known: nothing worth showing. */
+  leadTime: { days: number; source: Exclude<LeadTimeSource, 'default'> } | null
+  total: string
+  /** Lines priced from this supplier's own quote; the rest use the reference price or the line's current cost. */
+  quotedLines: number
+  /** By line id. */
+  lines: Record<string, { unitCost: string; totalCost: string; quoted: boolean }>
 }
 
 export type PurchaseOrderResult<T> =
@@ -261,6 +279,46 @@ export const PurchaseOrderService = {
     })
 
     return { success: true, data: await toDetailDto(updated) }
+  },
+
+  /**
+   * Every active supplier's price for a draft's lines, cheapest total first
+   * (2026-12-10). One price query per supplier, and there are a handful. Uses
+   * updateDraft's rule: the supplier's own price, else the reference price,
+   * else the line's current cost.
+   */
+  async supplierQuotes(po: PurchaseOrderDetailDto): Promise<SupplierQuoteDto[]> {
+    const materialIds = po.lines.map(line => line.materialId)
+    const [suppliers, leadTimes] = await Promise.all([SupplierRepository.findAllActive(), SupplierService.leadTimes()])
+    const priced = await Promise.all(
+      suppliers.map(supplier => ItemPriceRepository.findPricesAsOf(materialIds, new Date(), supplier.id)),
+    )
+
+    const quotes = suppliers.map((supplier, index): SupplierQuoteDto => {
+      let total = new Prisma.Decimal(0)
+      let quotedLines = 0
+      const lines: SupplierQuoteDto['lines'] = {}
+      for (const line of po.lines) {
+        const price    = priced[index].get(line.materialId)
+        const unitCost = price ? new Prisma.Decimal(price.unitPrice) : new Prisma.Decimal(line.unitCost)
+        const lineCost = unitCost.mul(line.quantity)
+        const quoted   = price?.supplierId === supplier.id
+        if (quoted) quotedLines++
+        total = total.add(lineCost)
+        lines[line.id] = { unitCost: toDecimalString(unitCost), totalCost: toDecimalString(lineCost), quoted }
+      }
+      const lead = leadTimes.get(supplier.id)
+      return {
+        supplierId:   supplier.id,
+        supplierName: supplier.name,
+        leadTime:     lead && lead.source !== 'default' ? { days: lead.days, source: lead.source } : null,
+        total:        toDecimalString(total),
+        quotedLines,
+        lines,
+      }
+    })
+
+    return quotes.sort((a, b) => new Prisma.Decimal(a.total).comparedTo(b.total))
   },
 
    /**

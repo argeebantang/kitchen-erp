@@ -121,18 +121,18 @@ export function ReferenceDataPanel({
           )}
 
           <div className="space-y-3">
-            <Field label="Name">
+            <Field label="Name" required>
               <input className={inputClass} value={name} onChange={e => setName(e.target.value)} />
             </Field>
 
             {isCategories ? (
-              <Field label="Type">
+              <Field label="Type" required>
                 <select className={inputClass} value={type} onChange={e => setType(e.target.value)}>
                   {CATEGORY_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
               </Field>
             ) : (
-              <Field label="Abbreviation">
+              <Field label="Abbreviation" required>
                 <input
                   className={inputClass}
                   value={abbreviation}

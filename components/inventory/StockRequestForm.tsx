@@ -95,18 +95,18 @@ export function StockRequestForm({ outlets, kitchens, finishedGoods, today, cuto
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="For (outlet)">
+        <Field label="For (outlet)" required>
           <select value={branchId} onChange={event => setBranchId(event.target.value)} className={inputClass}>
             {outlets.map(outlet => <option key={outlet.id} value={outlet.id}>{outlet.name}</option>)}
           </select>
         </Field>
-        <Field label="From (kitchen)">
+        <Field label="From (kitchen)" required>
           <select value={kitchenId} onChange={event => setKitchenId(event.target.value)} className={inputClass}>
             <option value="">Choose the kitchen…</option>
             {kitchens.map(kitchen => <option key={kitchen.id} value={kitchen.id}>{kitchen.name}</option>)}
           </select>
         </Field>
-        <Field label="Needed on">
+        <Field label="Needed on" required>
           <input type="date" value={neededOn} min={today} onChange={event => setNeededOn(event.target.value)} className={inputClass} />
           {lateHint && (
             <p className="mt-1 text-xs text-amber-700">

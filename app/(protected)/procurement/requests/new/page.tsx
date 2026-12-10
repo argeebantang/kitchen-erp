@@ -5,8 +5,9 @@ import { getSession } from '@/lib/session'
 import { MaterialService } from '@/services/material.service'
 import { ProductionOrderService } from '@/services/production-order.service'
 import { ReorderService } from '@/services/reorder.service'
+import { InventoryService } from '@/services/inventory.service'
 import { BranchRepository } from '@/repositories/branch.repository'
-import { shortDateLabel } from '@/lib/dates'
+import { shortDateLabel, todayIsoDate } from '@/lib/dates'
 import { trimDecimal } from '@/lib/format'
 import { PurchaseRequestForm, type PurchaseRequestFormInitial } from '@/components/procurement/PurchaseRequestForm'
 
@@ -41,6 +42,12 @@ export default async function NewPurchaseRequestPage({ searchParams }: PageProps
     !productionOrder && reorder ? ReorderService.purchaseRequestPrefill(reorder) : null,
   ])
 
+  // What each kitchen holds now, for the hint under every chosen material.
+  const onHand = await InventoryService.onHandAtKitchens(
+    kitchens.map(kitchen => kitchen.id),
+    materials.map(material => material.id),
+  )
+
   // Only materials the picker offers: a line whose material is missing from it
   // would show a blank select while still holding the id.
   const offered = new Set(materials.map(material => material.id))
@@ -67,7 +74,7 @@ export default async function NewPurchaseRequestPage({ searchParams }: PageProps
 
       <h1 className="text-2xl font-bold text-gray-800">New Purchase Request</h1>
       <p className="mb-6 mt-1 text-sm text-gray-400">
-        Pick materials and quantities. Costs are estimated from the current reference price.
+        What to buy, for which kitchen. It is saved as a draft; you submit it for approval from the next page.
       </p>
 
       {shortfall && (
@@ -88,7 +95,7 @@ export default async function NewPurchaseRequestPage({ searchParams }: PageProps
         </p>
       )}
 
-      <PurchaseRequestForm materials={materials} kitchens={kitchens} initial={initial} />
+      <PurchaseRequestForm materials={materials} kitchens={kitchens} onHand={onHand} today={todayIsoDate()} initial={initial} />
     </div>
   )
 }
