@@ -28,7 +28,7 @@ rejects it empty (not `.nullish()`).
 | Branches | Code (create), Name, Type |
 | Categories / Units | Name, Type / Name, Abbreviation |
 | Holidays | Date, Name |
-| Purchase request | Deliver to; per line: Material, Quantity |
+| Purchase request | Deliver to; the Material and Quantity column headings |
 | Purchase order | Supplier (needed to submit; a draft saves without it) |
 | Receiving report | Received at kitchen, Received on |
 | Production order | Finished good, Kitchen, Batch weight, Number of batches, Production date |

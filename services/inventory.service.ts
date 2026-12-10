@@ -525,4 +525,19 @@ export const InventoryService = {
       return { branchId: branch.id, branchName: branch.name, counts, categories }
     })
   },
+
+  /**
+   * On hand per material at each kitchen, for the purchase request form's
+   * "Commissary has 12 kg" hint (2026-12-10): kitchenId → materialId →
+   * quantity. A material that never moved at a kitchen is absent; read it as
+   * zero. One query per kitchen, and there are only a few. Every role sees
+   * these figures on Stock Levels already.
+   */
+  async onHandAtKitchens(kitchenIds: string[], materialIds: string[]): Promise<Record<string, Record<string, string>>> {
+    const levels = await Promise.all(kitchenIds.map(id => InventoryRepository.levelsAtBranch(id, materialIds)))
+    return Object.fromEntries(kitchenIds.map((id, index) => [
+      id,
+      Object.fromEntries([...levels[index]].map(([materialId, quantity]) => [materialId, toDecimalString(quantity)])),
+    ]))
+  },
 }
