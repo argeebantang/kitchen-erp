@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/form'
+import { inputClass, primaryButtonClass, RequiredMark, secondaryButtonClass } from '@/components/ui/form'
 // Type-only, so nothing from the service is bundled into the browser.
 import type { HolidayDto } from '@/services/holiday.service'
 import { PendingSpinner } from '@/components/ui/PendingSpinner'
@@ -113,11 +113,11 @@ function AddHoliday({ year }: { year: number }) {
   return (
     <form onSubmit={add} className="flex flex-wrap items-end gap-2 rounded-xl border border-gray-200 bg-white p-4">
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-gray-500">Date</span>
+        <span className="mb-1 block text-xs font-medium text-gray-500">Date<RequiredMark /></span>
         <input type="date" value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} className={inputClass} required />
       </label>
       <label className="block min-w-56 flex-1">
-        <span className="mb-1 block text-xs font-medium text-gray-500">Name</span>
+        <span className="mb-1 block text-xs font-medium text-gray-500">Name<RequiredMark /></span>
         <input type="text" value={draft.name} maxLength={100} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="e.g. Eid'l Fitr, Las Piñas fiesta" className={inputClass} required />
       </label>
       <label className="block">

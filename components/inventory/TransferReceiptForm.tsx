@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { CircleCheck, Minus, PackageCheck, Plus } from 'lucide-react'
 import { ExpiryBadge } from '@/components/inventory/ExpiryBadge'
 import { BottomSheet } from '@/components/ui/BottomSheet'
-import { Field, inputClass, primaryButtonClass } from '@/components/ui/form'
+import { Field, inputClass, primaryButtonClass, RequiredMark } from '@/components/ui/form'
 import { formatPeso, formatQuantity } from '@/lib/format'
 import { TRANSFER_VARIANCE_REASONS, transferVarianceReasonLabel } from '@/lib/transfer-variance'
 // Type-only, so nothing from the service (or Prisma behind it) is bundled into the browser.
@@ -310,7 +310,7 @@ export function TransferReceiptForm({ transferId, transferNumber, branchName, lo
       {anyShort && (
         <div className="mt-4 space-y-3">
           <div>
-            <p className="mb-1.5 text-sm font-medium text-gray-700">Why did it arrive short?</p>
+            <p className="mb-1.5 text-sm font-medium text-gray-700">Why did it arrive short?<RequiredMark /></p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Why it arrived short">
               {TRANSFER_VARIANCE_REASONS.map(option => {
                 const selected = reason === option.value
@@ -331,7 +331,7 @@ export function TransferReceiptForm({ transferId, transferNumber, branchName, lo
               })}
             </div>
           </div>
-          <Field label={reason === 'OTHER' ? 'What happened (required)' : 'What happened (optional)'}>
+          <Field label="What happened" required={reason === 'OTHER'}>
             <textarea
               rows={2}
               value={notes}

@@ -212,7 +212,7 @@ export function MaterialsPanel({ materials, categories, units, suppliers, list }
 
           <div className="space-y-3">
             {!editing && (
-              <Field label="Code">
+              <Field label="Code" required>
                 <input
                   className={inputClass}
                   value={form.code}
@@ -222,7 +222,7 @@ export function MaterialsPanel({ materials, categories, units, suppliers, list }
               </Field>
             )}
 
-            <Field label="Name">
+            <Field label="Name" required>
               <input
                 className={inputClass}
                 value={form.name}
@@ -239,7 +239,7 @@ export function MaterialsPanel({ materials, categories, units, suppliers, list }
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Category">
+              <Field label="Category" required>
                 <select
                   className={inputClass}
                   value={form.categoryId}
@@ -249,7 +249,7 @@ export function MaterialsPanel({ materials, categories, units, suppliers, list }
                 </select>
               </Field>
 
-              <Field label="Unit">
+              <Field label="Unit" required>
                 <select
                   className={inputClass}
                   value={form.unitId}
@@ -260,7 +260,7 @@ export function MaterialsPanel({ materials, categories, units, suppliers, list }
               </Field>
             </div>
 
-            <Field label="Reorder point">
+            <Field label="Reorder point" required>
               <input
                 className={inputClass}
                 value={form.reorderPoint}
@@ -363,7 +363,7 @@ function PriceHistoryModal({
         )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <Field label="Unit price">
+          <Field label="Unit price" required>
             <input
               className={inputClass}
               value={unitPrice}
@@ -372,7 +372,7 @@ function PriceHistoryModal({
               placeholder="380.00"
             />
           </Field>
-          <Field label="Effective date">
+          <Field label="Effective date" required>
             <input
               type="date"
               className={inputClass}

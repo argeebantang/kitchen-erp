@@ -145,7 +145,7 @@ export function ConversionOrderForm({ recipes, branches, initial }: Props) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Conversion recipe">
+        <Field label="Conversion recipe" required>
           <select value={values.bomId} onChange={event => update({ bomId: event.target.value })} className={inputClass}>
             <option value="">Choose what was made…</option>
             {recipes.map(candidate => (
@@ -162,7 +162,7 @@ export function ConversionOrderForm({ recipes, branches, initial }: Props) {
           )}
         </Field>
 
-        <Field label="Kitchen">
+        <Field label="Kitchen" required>
           <select value={values.branchId} onChange={event => update({ branchId: event.target.value })} className={inputClass}>
             {branches.map(branch => (
               <option key={branch.id} value={branch.id}>{branch.name}</option>
@@ -170,7 +170,7 @@ export function ConversionOrderForm({ recipes, branches, initial }: Props) {
           </select>
         </Field>
 
-        <Field label={`${recipe?.sourceName ?? 'Source'} used${recipe ? ` (${recipe.sourceUnitAbbreviation})` : ''}`}>
+        <Field label={`${recipe?.sourceName ?? 'Source'} used${recipe ? ` (${recipe.sourceUnitAbbreviation})` : ''}`} required>
           <input
             type="text"
             inputMode="decimal"
@@ -181,7 +181,7 @@ export function ConversionOrderForm({ recipes, branches, initial }: Props) {
           />
         </Field>
 
-        <Field label={`${recipe?.finishedGoodName ?? 'Output'} made${recipe ? ` (${recipe.unitAbbreviation})` : ''}`}>
+        <Field label={`${recipe?.finishedGoodName ?? 'Output'} made${recipe ? ` (${recipe.unitAbbreviation})` : ''}`} required>
           <input
             type="text"
             inputMode="decimal"

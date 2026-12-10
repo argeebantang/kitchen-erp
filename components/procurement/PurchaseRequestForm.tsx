@@ -141,7 +141,7 @@ export function PurchaseRequestForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Deliver to">
+        <Field label="Deliver to" required>
           <select value={deliverToId} onChange={event => setDeliverToId(event.target.value)} className={inputClass} required>
             <option value="">Choose a kitchen…</option>
             {kitchens.map(kitchen => <option key={kitchen.id} value={kitchen.id}>{kitchen.name}</option>)}
@@ -188,7 +188,7 @@ export function PurchaseRequestForm({
             return (
               <div key={line.key} className="flex items-end gap-3 px-4 py-3">
                 <div className="flex-1">
-                  <Field label="Material">
+                  <Field label="Material" required>
                     <select
                       value={line.materialId}
                       onChange={event => updateLine(line.key, { materialId: event.target.value })}
@@ -205,7 +205,7 @@ export function PurchaseRequestForm({
                 </div>
 
                 <div className="w-32">
-                  <Field label={`Quantity${material ? ` (${material.unitAbbreviation})` : ''}`}>
+                  <Field label={`Quantity${material ? ` (${material.unitAbbreviation})` : ''}`} required>
                     <input
                       type="text"
                       inputMode="decimal"

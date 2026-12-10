@@ -242,7 +242,7 @@ export function BranchesPanel({ branches, managers }: Props) {
 
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Code">
+              <Field label="Code" required={!editing}>
                 {editing ? (
                   // Fixed once created, so printed references stay valid (B1).
                   <p className="py-2 font-mono text-sm text-gray-600" title="A branch code cannot be changed">{editing.code}</p>
@@ -257,7 +257,7 @@ export function BranchesPanel({ branches, managers }: Props) {
                 )}
               </Field>
               <div className="col-span-2">
-                <Field label="Name">
+                <Field label="Name" required>
                   <input
                     className={inputClass}
                     value={form.name}
@@ -271,7 +271,7 @@ export function BranchesPanel({ branches, managers }: Props) {
               <p className="-mt-1 text-xs text-gray-500">2–10 letters or digits. Cannot be changed later.</p>
             )}
 
-            <Field label="Type">
+            <Field label="Type" required>
               <select
                 className={inputClass}
                 value={form.type}

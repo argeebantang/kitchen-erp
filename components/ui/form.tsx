@@ -27,10 +27,28 @@ export const primaryButtonClass =
 export const secondaryButtonClass =
   'rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50'
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/**
+ * The red asterisk after a required field's label. Screen readers hear
+ * "required" instead of "star". Only a hint: the API's schema is still what
+ * refuses an empty value.
+ */
+export function RequiredMark() {
+  return (
+    <>
+      <span className="ml-0.5 text-red-500" aria-hidden="true">*</span>
+      <span className="sr-only"> (required)</span>
+    </>
+  )
+}
+
+export function Field({
+  label, required = false, children,
+}: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-gray-700">{label}</label>
+      <label className="mb-1 block text-sm font-medium text-gray-700">
+        {label}{required && <RequiredMark />}
+      </label>
       {children}
     </div>
   )

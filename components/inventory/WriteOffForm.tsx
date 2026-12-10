@@ -100,7 +100,7 @@ export function WriteOffForm({ lot, reasons }: { lot: WriteOffLotDto; reasons: R
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={`Quantity to write off (${unit})`}>
+        <Field label={`Quantity to write off (${unit})`} required>
           <input
             type="text"
             inputMode="decimal"
@@ -114,7 +114,7 @@ export function WriteOffForm({ lot, reasons }: { lot: WriteOffLotDto; reasons: R
           </p>
         </Field>
 
-        <Field label="Reason">
+        <Field label="Reason" required>
           <select value={reason} onChange={event => setReason(event.target.value)} className={inputClass}>
             <option value="">Choose why…</option>
             {reasons.map(option => (
@@ -124,7 +124,7 @@ export function WriteOffForm({ lot, reasons }: { lot: WriteOffLotDto; reasons: R
         </Field>
       </div>
 
-      <Field label={reason === 'OTHER' ? 'Notes (required)' : 'Notes'}>
+      <Field label="Notes" required={reason === 'OTHER'}>
         <textarea
           rows={2}
           value={notes}

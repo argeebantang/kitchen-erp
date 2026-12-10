@@ -79,7 +79,7 @@ export function PurchaseOrderForm({
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Supplier">
+        <Field label="Supplier" required>
           <select
             value={supplierId}
             onChange={event => setSupplierId(event.target.value)}

@@ -177,7 +177,7 @@ export function ProductionOrderForm({ productionOrderId, goods, branches, today,
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Finished good">
+        <Field label="Finished good" required>
           <select
             value={values.finishedGoodId}
             onChange={event => chooseGood(event.target.value)}
@@ -197,7 +197,7 @@ export function ProductionOrderForm({ productionOrderId, goods, branches, today,
           )}
         </Field>
 
-        <Field label="Kitchen">
+        <Field label="Kitchen" required>
           <select value={values.branchId} onChange={event => update({ branchId: event.target.value })} className={inputClass}>
             {branches.map(branch => (
               <option key={branch.id} value={branch.id}>{branch.name}</option>
@@ -205,7 +205,7 @@ export function ProductionOrderForm({ productionOrderId, goods, branches, today,
           </select>
         </Field>
 
-        <Field label={`Batch weight${good ? ` (${good.unitAbbreviation})` : ''}`}>
+        <Field label={`Batch weight${good ? ` (${good.unitAbbreviation})` : ''}`} required>
           <input
             type="text"
             inputMode="decimal"
@@ -216,7 +216,7 @@ export function ProductionOrderForm({ productionOrderId, goods, branches, today,
           />
         </Field>
 
-        <Field label="Number of batches">
+        <Field label="Number of batches" required>
           <input
             type="number"
             min={1}
@@ -228,7 +228,7 @@ export function ProductionOrderForm({ productionOrderId, goods, branches, today,
           />
         </Field>
 
-        <Field label="Production date">
+        <Field label="Production date" required>
           <input
             type="date"
             min={today}

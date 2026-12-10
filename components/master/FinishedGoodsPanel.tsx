@@ -223,7 +223,7 @@ export function FinishedGoodsPanel({ finishedGoods, categories, units, maxShelfL
 
           <div className="space-y-3">
             {!editing && (
-              <Field label="Code">
+              <Field label="Code" required>
                 <input
                   className={inputClass}
                   value={form.code}
@@ -233,7 +233,7 @@ export function FinishedGoodsPanel({ finishedGoods, categories, units, maxShelfL
               </Field>
             )}
 
-            <Field label="Name">
+            <Field label="Name" required>
               <input
                 className={inputClass}
                 value={form.name}
@@ -250,7 +250,7 @@ export function FinishedGoodsPanel({ finishedGoods, categories, units, maxShelfL
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Category">
+              <Field label="Category" required>
                 <select
                   className={inputClass}
                   value={form.categoryId}
@@ -260,7 +260,7 @@ export function FinishedGoodsPanel({ finishedGoods, categories, units, maxShelfL
                 </select>
               </Field>
 
-              <Field label="Unit">
+              <Field label="Unit" required>
                 <select
                   className={inputClass}
                   value={form.unitId}
@@ -271,7 +271,7 @@ export function FinishedGoodsPanel({ finishedGoods, categories, units, maxShelfL
               </Field>
             </div>
 
-            <Field label="Selling price">
+            <Field label="Selling price" required>
               <input
                 className={inputClass}
                 value={form.sellingPrice}

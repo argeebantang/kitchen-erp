@@ -817,6 +817,9 @@ demo data, AWS deploy + CI/CD, then README / video / LinkedIn (they need the liv
         all 40 migrations applied, 253/253 pass. For it to block merges, require the `test` check on `main` in GitHub
         (Settings → Branches)
       - Later: Playwright smoke tests against the deployed app
+- [x] Required fields marked — **2026-12-10**, owner request (`docs/2026-12-10-required-field-marks.md`): a red *
+      after the label of every field the API refuses empty, on 18 forms; notes that turn required (write-off or short
+      delivery with reason Other) get it only then. Read aloud as "required"
 - [x] Two small fixes — **2026-11-30** (`docs/2026-11-30-race-message-and-build-noise.md`), found during the testing work:
       - two approvers on one receiving report at once: the second is now told a colleague decided it, not "reject it
         and record a fresh count"
